@@ -399,16 +399,17 @@ import java.util.Locale
         elevation=CardDefaults.cardElevation(defaultElevation=0.dp,pressedElevation=0.dp)
     ) {
         Column {
-            Row(Modifier.fillMaxWidth().background(rowBrush).padding(horizontal=6.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                Column(Modifier.weight(1f).padding(start=3.dp),horizontalAlignment=Alignment.End,verticalArrangement=Arrangement.Center) {
+            Row(Modifier.fillMaxWidth().background(rowBrush).padding(horizontal=6.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White).border(1.dp,Color.White,CircleShape),contentAlignment=Alignment.Center) {
+                    if(item.image.isNotBlank()) RemoteThumb(item.image,Modifier.fillMaxSize().clip(CircleShape),maxPx=ImageCache.THUMB_PX) else Icon(SvgIcons.Inventory,contentDescription=text("لا توجد صورة للصنف","No item image"),tint=accent,modifier=Modifier.size(22.dp))
+                }
+                Column(Modifier.widthIn(max=380.dp).padding(start=3.dp),horizontalAlignment=Alignment.Start,verticalArrangement=Arrangement.Center) {
                     val englishUi = text("العربية", "English") == "English"
                     val itemLabel = if(englishUi) item.en.ifBlank{item.ar} else item.ar.ifBlank{item.en}
                     Text(itemLabel,fontWeight=FontWeight.ExtraBold,fontSize=14.sp,color=Color.White,maxLines=1,overflow=TextOverflow.Ellipsis)
                     Text(text("الحد ${item.min}${if(item.barcode.isNotBlank())" · ${item.barcode}" else ""}","Min ${item.min}${if(item.barcode.isNotBlank())" · ${item.barcode}" else ""}"),fontSize=9.sp,color=Color.White.copy(alpha=.9f),maxLines=1,overflow=TextOverflow.Ellipsis)
                 }
-                Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White).border(1.dp,Color.White,CircleShape),contentAlignment=Alignment.Center) {
-                    if(item.image.isNotBlank()) RemoteThumb(item.image,Modifier.fillMaxSize().clip(CircleShape),maxPx=ImageCache.THUMB_PX) else Icon(SvgIcons.Inventory,contentDescription=text("لا توجد صورة للصنف","No item image"),tint=accent,modifier=Modifier.size(22.dp))
-                }
+                Spacer(Modifier.weight(1f))
                 val canEdit = Access.rules.canEdit // 1.0.172: المراقب يرى الكمية فقط
                 if(canEdit) InventoryStepButton("+",deep,enabled=!saveBusy){onMove(item,1)}
                 Surface(color=Color.White,shape=RoundedCornerShape(10.dp),modifier=Modifier.widthIn(min=42.dp).height(36.dp).clickable(enabled=canEdit && quantityEnabled && !saveBusy){if(!editingThis)onStartQuantityEdit(item);onOpenQuantityKeypad()},border=BorderStroke(1.dp,deep.copy(alpha=.18f))) {

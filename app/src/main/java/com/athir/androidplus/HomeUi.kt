@@ -429,7 +429,7 @@ internal fun announcementIsNew(item:org.json.JSONObject):Boolean{
                 Column(Modifier.align(Alignment.BottomEnd).fillMaxWidth().padding(horizontal=14.dp,vertical=11.dp),horizontalAlignment=Alignment.End,verticalArrangement=Arrangement.spacedBy(4.dp)){
                     Text(title,fontSize=18.sp,fontWeight=FontWeight.ExtraBold,color=Color.White,maxLines=1,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.End)
                     if(body.isNotBlank())Text(body,fontSize=11.sp,color=Color.White.copy(alpha=.95f),maxLines=1,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.End)
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End,verticalAlignment=Alignment.CenterVertically){
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
                         if(status!=null){Box(Modifier.size(7.dp).clip(CircleShape).background(if(maintenanceStatusGroup(record?.status?:order?.status.orEmpty())=="completed")Color(0xFF39D98A)else Color(0xFFFFC65C)));Text(status,fontSize=10.sp,color=Color.White,fontWeight=FontWeight.SemiBold,modifier=Modifier.padding(start=4.dp))}
                         if(date!=null){if(status!=null)Text("  |  ",fontSize=10.sp,color=Color.White.copy(alpha=.72f));Text(date,fontSize=10.sp,color=Color.White,fontWeight=FontWeight.Medium)}
                         if(record!=null&&record.person.isNotBlank())Text("  |  ${record.person}",fontSize=10.sp,color=Color.White.copy(alpha=.92f),maxLines=1,overflow=TextOverflow.Ellipsis)
@@ -477,7 +477,7 @@ internal fun announcementIsNew(item:org.json.JSONObject):Boolean{
             }
             Text(title, fontSize=17.sp, fontWeight=FontWeight.ExtraBold, color=Color.White, maxLines=1, modifier=Modifier.padding(top=6.dp))
             Text(desc, fontSize=11.sp, color=Color.White.copy(alpha=.88f), lineHeight=14.sp, maxLines=2, overflow=TextOverflow.Ellipsis)
-            Row(Modifier.padding(top=5.dp), horizontalArrangement=Arrangement.spacedBy(5.dp), content=stats)
+            Row(Modifier.fillMaxWidth().padding(top=5.dp), horizontalArrangement=Arrangement.SpaceBetween, verticalAlignment=Alignment.CenterVertically, content=stats)
         }
     }
 }
