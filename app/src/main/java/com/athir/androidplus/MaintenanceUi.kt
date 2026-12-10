@@ -139,6 +139,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.toArgb
@@ -543,6 +550,13 @@ internal fun maintenanceSectionColor(tab:Int):Color = when(tab){0->SectionRecord
         }
     }
     val listScope=rememberCoroutineScope()
+    val maintenanceScrollFocus=remember { FocusRequester() }
+    val partLifeScrollFocus=remember { FocusRequester() }
+    val partLifeScrollState=rememberLazyListState()
+    LaunchedEffect(tab) {
+        if(tab == 0 && !showSearchDialog && !showDatePicker) maintenanceScrollFocus.requestFocus()
+        if(tab == 5) partLifeScrollFocus.requestFocus()
+    }
     val orderedLogs=remember(logs){ logs.map { it to maintenanceTimestampMillis(it.raw) }.sortedByDescending { it.second }.map { it.first } }
     val visibleLogs=remember(orderedLogs,logQuery,statusFilter,dateFilter){ orderedLogs.filter { (logQuery.isBlank() || maintenanceSearchText(it).contains(logQuery.trim(),ignoreCase=true)) && (statusFilter.isBlank() || (if(statusFilter.startsWith("shift:")) recordShiftMatches(it.raw,statusFilter.removePrefix("shift:")) else maintenanceStatusGroup(it.status)==maintenanceStatusGroup(statusFilter))) && (dateFilter.isBlank() || logDateKey(it.raw)==dateFilter) } }
     val filterAccent=if(statusFilter=="shift:day") RotationDayColor else if(statusFilter=="shift:night") RotationNightColor else when(maintenanceStatusGroup(statusFilter)){"completed"->Success;"pending"->Warning;"in_progress"->Cyan;else->Blue}
@@ -550,7 +564,7 @@ internal fun maintenanceSectionColor(tab:Int):Color = when(tab){0->SectionRecord
     Box(Modifier.fillMaxSize()) {
     DiamondPatternBackground(dark=isDarkUi(),modifier=Modifier.matchParentSize())
     Box(Modifier.matchParentSize().background(sectionColor.copy(alpha=.05f)))
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize(), horizontalAlignment=Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().shadow(6.dp,RoundedCornerShape(bottomStart=17.dp,bottomEnd=17.dp)).background(Brush.horizontalGradient(listOf(sectionColor,sectionColor.copy(alpha=.88f),sectionColor.copy(alpha=.72f))))) {
             Column {
                 Box(Modifier.fillMaxWidth().height(3.dp).background(Brush.horizontalGradient(listOf(Color.White.copy(alpha=.5f),Color.Transparent))))
@@ -567,7 +581,7 @@ internal fun maintenanceSectionColor(tab:Int):Color = when(tab){0->SectionRecord
             }
         }
         CacheStampWithGuide(localSaveMillis,maintenanceGuideTopic(tab),text) // 1.0.168: دليل التبويب المفتوح
-        Row(Modifier.fillMaxWidth().padding(horizontal=8.dp,vertical=7.dp),horizontalArrangement=Arrangement.spacedBy(3.dp),verticalAlignment=Alignment.CenterVertically){
+        Row(Modifier.windowsContentMaxWidth().padding(horizontal=8.dp,vertical=7.dp),horizontalArrangement=Arrangement.spacedBy(3.dp),verticalAlignment=Alignment.CenterVertically){
             if((tab<3||tab==6) && Access.rules.canEdit) Button(onClick=when(tab){0->onAdd;1->onAddOrder;6->onCreateHandover;else->onAddAsset},modifier=Modifier.weight(1f).height(42.dp),shape=RoundedCornerShape(14.dp),colors=ButtonDefaults.buttonColors(containerColor=sectionColor),contentPadding=PaddingValues(horizontal=7.dp,vertical=4.dp)){
                 Icon(SvgIcons.Plus,null,modifier=Modifier.size(18.dp));Spacer(Modifier.width(4.dp));Text(when(tab){0->text("تسجيل صيانة","New maintenance");1->text("أمر عمل جديد","New work order");6->text("تسليم عمل للشفت","Hand over work");else->text("إضافة أصل","Add asset")},fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis,fontWeight=FontWeight.Bold)
             } else Spacer(Modifier.weight(1f))
@@ -605,13 +619,13 @@ internal fun maintenanceSectionColor(tab:Int):Color = when(tab){0->SectionRecord
         }
         when(tab){
             0 -> {
-                Column(Modifier.weight(1f)) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=2.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+                Column(Modifier.weight(1f), horizontalAlignment=Alignment.CenterHorizontally) {
+                    Row(Modifier.windowsContentMaxWidth().padding(horizontal=14.dp,vertical=2.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
                         Text(text("${visibleLogs.size} من ${logs.size} سجل","${visibleLogs.size} of ${logs.size} records"),fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
                         if(dateFilter.isNotBlank())AssistChip(onClick={onDateFilter("")},label={Text(dateFilter,fontSize=10.sp)},leadingIcon={Icon(Icons.Default.Close,null,modifier=Modifier.size(14.dp))},modifier=Modifier.height(29.dp))
                         else if(logQuery.isNotBlank())Text(text("بحث مفعّل","Search active"),fontSize=10.sp,color=TealPrimary)
                     }
-                    LazyColumn(state=listState,modifier=Modifier.weight(1f),contentPadding=PaddingValues(horizontal=12.dp,vertical=7.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+                    LazyColumn(state=listState,modifier=Modifier.weight(1f).windowsContentMaxWidth().focusRequester(maintenanceScrollFocus).focusable().windowsKeyScroll { delta -> if(!showSearchDialog && !showDatePicker && !statusMenu) listScope.launch { listState.scrollBy(delta) } },contentPadding=PaddingValues(horizontal=12.dp,vertical=7.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
                         if(visibleLogs.isEmpty()) item(key="maintenance-empty"){EmptyState(text("لا توجد سجلات مطابقة","No matching maintenance records"))}
                         items(visibleLogs,key={"maintenance-${it.raw.optString("id",it.date+it.person+it.title)}"}){e->
                             val statusColor=when(maintenanceStatusGroup(e.status)){"completed"->Success;"pending"->Warning;"in_progress"->Cyan;else->Blue}
@@ -626,7 +640,7 @@ internal fun maintenanceSectionColor(tab:Int):Color = when(tab){0->SectionRecord
             2 -> AssetsTab(assets,orders,logs,text,isAdmin,onOrder,onUpdateAsset,onArchiveAsset,onRestoreAsset)
             3 -> MaintenanceReports(summary,orders,logs,config,text,onShare,onExportCsv,reporter=username)
             4 -> MaintenanceInsights(logs,orders,text){picked->onDateFilter(picked);onTabChange(0)}
-            5 -> LazyColumn(contentPadding=PaddingValues(horizontal=12.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+            5 -> LazyColumn(state=partLifeScrollState,modifier=Modifier.windowsContentMaxWidth().focusRequester(partLifeScrollFocus).focusable().windowsKeyScroll { delta -> listScope.launch { partLifeScrollState.scrollBy(delta) } },contentPadding=PaddingValues(horizontal=12.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
                 item(key="pump-life-upcoming") { PartLifeUpcomingSection(config,logs,text) }
                 item(key="pump-life-monitor") {
                     PumpPartsMonitoringSection(
@@ -734,21 +748,26 @@ internal fun buildAssetStats(a:JSONObject,orders:List<WorkOrder>,logs:List<Maint
 @Composable internal fun WorkOrdersTab(orders:List<WorkOrder>,text:(String,String)->String,onOrder:(WorkOrder)->Unit){
     var filter by rememberSaveable{mutableStateOf("")}
     var query by rememberSaveable{mutableStateOf("")}
+    var workSearchFocused by remember { mutableStateOf(false) }
+    val workScrollFocus=remember { FocusRequester() }
+    val workScrollState=rememberLazyListState()
+    val workScrollScope=rememberCoroutineScope()
+    LaunchedEffect(Unit) { workScrollFocus.requestFocus() }
     val counts=remember(orders){orders.groupingBy{maintenanceStatusGroup(it.status)}.eachCount()}
     val visible=remember(orders,filter,query){
         orders.filter{o-> (filter.isBlank()||maintenanceStatusGroup(o.status)==filter) && (query.isBlank()||listOf(o.number,displayWorkOrderNumber(o.id,o.number),o.id.toString(),o.description,o.asset,o.assigned).any{it.contains(query.trim(),ignoreCase=true)})}
             .sortedWith(compareBy<WorkOrder>{if(isActiveOrder(it))0 else 1}.thenBy{orderPriorityRank(it.priority)}.thenByDescending{it.date})
     }
-    Column(Modifier.fillMaxSize()){
-        Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=4.dp),horizontalArrangement=Arrangement.spacedBy(7.dp)){
+    Column(Modifier.fillMaxSize(), horizontalAlignment=Alignment.CenterHorizontally){
+        Row(Modifier.windowsContentMaxWidth().padding(horizontal=12.dp,vertical=4.dp),horizontalArrangement=Arrangement.spacedBy(7.dp)){
             listOf("open" to text("مفتوح","Open"),"in_progress" to text("قيد التنفيذ","In progress"),"pending" to text("معلّق","On hold"),"completed" to text("مكتمل","Done")).forEach{(key,label)->
                 OrderFilterStat(label,counts[key]?:0,orderStatusColor(key),filter==key,Modifier.weight(1f)){filter=if(filter==key)"" else key}
             }
         }
-        OutlinedTextField(query,{query=it},Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=2.dp),singleLine=true,shape=RoundedCornerShape(14.dp),placeholder={Text(text("بحث برقم الأمر أو الوصف أو الأصل","Search number, description or asset"),fontSize=12.sp)},leadingIcon={Icon(SvgIcons.Search,null,modifier=Modifier.size(19.dp))},trailingIcon={if(query.isNotBlank())IconButton(onClick={query=""}){Icon(Icons.Default.Close,contentDescription=text("مسح","Clear"))}})
+        OutlinedTextField(query,{query=it},Modifier.windowsContentMaxWidth().onFocusChanged { workSearchFocused = it.isFocused }.padding(horizontal=12.dp,vertical=2.dp),singleLine=true,shape=RoundedCornerShape(14.dp),placeholder={Text(text("بحث برقم الأمر أو الوصف أو الأصل","Search number, description or asset"),fontSize=12.sp)},leadingIcon={Icon(SvgIcons.Search,null,modifier=Modifier.size(19.dp))},trailingIcon={if(query.isNotBlank())IconButton(onClick={query=""}){Icon(Icons.Default.Close,contentDescription=text("مسح","Clear"))}})
         if(orders.isNotEmpty()) Text(text("${visible.size} من ${orders.size} أمر","${visible.size} of ${orders.size} orders"),fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(horizontal=14.dp,vertical=3.dp))
         if(visible.isEmpty()) Box(Modifier.weight(1f)){EmptyState(if(orders.isEmpty())text("لا توجد أوامر عمل بعد؛ ابدأ بإنشاء أول أمر","No work orders yet - create the first one") else text("لا توجد أوامر مطابقة","No matching work orders"))}
-        else LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(horizontal=12.dp,vertical=6.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+        else LazyColumn(state=workScrollState,modifier=Modifier.weight(1f).windowsContentMaxWidth().focusRequester(workScrollFocus).focusable().windowsKeyScroll { delta -> if(!workSearchFocused) workScrollScope.launch { workScrollState.scrollBy(delta) } },contentPadding=PaddingValues(horizontal=12.dp,vertical=6.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
             // 1.0.108: مفتاح ثابت لكل أمر (تمرير أنعم)، فقط إن كانت المفاتيح فريدة حتى لا يتعطل العرض
             val orderKeysUnique=visible.map{it.id}.toSet().size==visible.size
             val orderKey:((WorkOrder)->Any)? = if(orderKeysUnique) ({ o -> "wo-${o.id}" }) else null

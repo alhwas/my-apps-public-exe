@@ -140,6 +140,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.toArgb
@@ -223,6 +229,27 @@ import java.util.Locale
     }
 }
 
+/* 1.0.176/W: حدّ لعرض محتوى الشاشات الكبيرة في ويندوز فلا تمتدّ البطاقات والقوائم على الشاشة كلّها. */
+internal val WindowsContentMaxWidth = 1180.dp
+internal fun Modifier.windowsContentMaxWidth(): Modifier = this.widthIn(max = WindowsContentMaxWidth).fillMaxWidth()
+
+/*
+ * 1.0.176/W: في ويندوز لا تنال منطقة التمرير التركيز وحدها.
+ * نلتقط الأسهم وPageUp/PageDown من سلسلة التمرير نفسها (بعد أن تكون الشاشة أو عنصر داخلها مركّزة)
+ * ونتحرّك بمقدار خطوة لصق، مع إبقاء بقية مفاتيح التركيز كما هي.
+ */
+internal fun Modifier.windowsKeyScroll(scroll: (Float) -> Unit): Modifier = this.onPreviewKeyEvent { event ->
+    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+    val delta = when(event.key) {
+        Key.DirectionDown -> 260f
+        Key.DirectionUp -> -260f
+        Key.PageDown -> 760f
+        Key.PageUp -> -760f
+        else -> return@onPreviewKeyEvent false
+    }
+    scroll(delta); true
+}
+
 @Composable internal fun HomeScreen(session:Session,itemCount:Int,maintCount:Int,orderCount:Int,lowStockCount:Int,openOrderCount:Int,dashboardImageUrl:String?,dashboardImageCaption:String?,dashboardAnnouncementText:String?,announcements:List<AnnouncementCardData>,criticalAlerts:List<AnnouncementCardData>,announcementDisplayCount:Int,announcementAutoRotate:Boolean,announcementRotationSeconds:Int,lowRedCount:Int,lowYellowCount:Int,dark:Boolean,soundEnabled:Boolean,text:(String,String)->String,onDark:()->Unit,onSoundToggle:()->Unit,onLogout:()->Unit,onOpen:(String)->Unit,onOpenWorkOrder:(WorkOrder)->Unit,onOpenMaintenanceRecord:(MaintenanceEntry)->Unit,onLowStock:()->Unit,onBackup:()->Unit,onOpenAnnouncement:(AnnouncementCardData)->Unit={},handoverSection:@Composable ()->Unit={},rotationBadge:@Composable ()->Unit={},partLifeSection:@Composable ()->Unit={},onOpenAlert:(LocalAlertPayload)->Unit={}) {
     var entered by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { entered = true }
@@ -235,10 +262,14 @@ import java.util.Locale
     val alertsTick = localAlertsTick.intValue
     val alertsUnread = remember(alertsTick) { LocalAlertStore.unreadCount(alertsCtx) }
     var showAlerts by remember { mutableStateOf(false) }
+    val homeScrollState = rememberScrollState()
+    val homeScrollFocus = remember { FocusRequester() }
+    val homeScrollScope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { homeScrollFocus.requestFocus() }
     Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(sectionAccent("home")))
-        Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal=16.dp,vertical=12.dp), horizontalAlignment=Alignment.CenterHorizontally) {
+        Box(Modifier.weight(1f).fillMaxWidth().clipToBounds(), contentAlignment=Alignment.TopCenter) {
+            Column(Modifier.windowsContentMaxWidth().fillMaxHeight().focusRequester(homeScrollFocus).focusable().windowsKeyScroll { delta -> if(!accountMenu) homeScrollScope.launch { homeScrollState.scrollBy(delta) } }.verticalScroll(homeScrollState).navigationBarsPadding().padding(horizontal=16.dp,vertical=12.dp), horizontalAlignment=Alignment.CenterHorizontally) {
                 RiseIn(entered, 0) {
                     Row(Modifier.fillMaxWidth().shadow(12.dp,pillShape,ambientColor=Navy.copy(alpha=.08f),spotColor=Navy.copy(alpha=.14f)).clip(pillShape).background(if (dark) DarkSurface.copy(alpha=.96f) else Color.White.copy(alpha=.96f)).border(1.dp,Color(0xFF94A3B8).copy(alpha=.18f),pillShape).padding(horizontal=12.dp,vertical=6.dp), verticalAlignment=Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) {
