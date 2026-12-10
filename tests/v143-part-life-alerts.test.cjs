@@ -1,0 +1,11 @@
+const test=require('node:test');const assert=require('node:assert');const fs=require('fs');const path=require('path');
+const dir=path.join(__dirname,'..','app/src/main/java/com/athir/androidplus');const rd=f=>fs.readFileSync(path.join(dir,f),'utf8');
+test('part life model and store',()=>{const s=rd('PartLifeAlerts.kt');
+  assert.match(s,/fun computePartLifeDue\(config: JSONObject, logs: List<MaintenanceEntry>\)/);
+  assert.match(s,/partInstallationMillis\(logs, installations, pump, part, pos\)/);
+  assert.match(s,/object PartLifeStore/);assert.match(s,/PartLifeWarnHours = 7L \* 24L/);});
+test('alarms planned a week before and at due',()=>{const s=rd('AgendaUi.kt');assert.match(s,/"partw:\$\{d.key\}/);assert.match(s,/"partd:\$\{d.key\}/);assert.match(s,/out\.filter \{ AlertDisplayStore\.enabled\(ctx, it\.family\) \}/);});
+test('home section and tab wiring',()=>{const m=rd('MainActivity.kt');assert.match(m,/if \(partsAlertNow\) PartLifeHomeSection\(partLifeItems, text\) \{ LocalAlertStore\.markFamilyRead\(ctx, FamilyParts\); loadPage\("maintenance"\);selectMaintenanceTab\(5\) \}/);
+  assert.match(m,/PartLifeStore.save\(ctx.applicationContext, partLifeItems\)/);
+  assert.match(rd('HomeUi.kt'),/partLifeSection\(\)/);assert.match(rd('MaintenanceUi.kt'),/PartLifeUpcomingSection\(config,logs,text\)/);});
+test('version 1.0.143',()=>{assert.match(fs.readFileSync(path.join(__dirname,'..','app/build.gradle.kts'),'utf8'),/versionName = "1\.0\.1(?:4[3-9]|5[0-9]|[6-9][0-9])"/)});

@@ -1,0 +1,8 @@
+// 1.0.112: طاقم المساعدين (اسم + وظيفة) في سجل الصيانة، مع عدد المنفذين.
+const test=require('node:test');const assert=require('node:assert');const fs=require('fs');const path=require('path');
+const root=path.resolve(__dirname,'..');const src=p=>fs.readFileSync(path.join(root,'app/src/main/java/com/athir/androidplus',p),'utf8');
+const gradle=fs.readFileSync(path.join(root,'app/build.gradle.kts'),'utf8');
+test('version 1.0.112',()=>{assert.match(gradle,/versionCode = (?:11[2-9]|(?:12[0-9]|1[3-9][0-9]))/);assert.match(gradle,/versionName = "1\.0\.(?:11[2-9]|(?:12[0-9]|1[3-9][0-9]))"/)});
+test('crew roles: roustabout, floorman, mud man',()=>{const m=src('AppModels.kt');assert.match(m,/"roustabout", "رستبوت", "Roustabout"/);assert.match(m,/"floorman", "فلور", "Floorman"/);assert.match(m,/"mudman", "مدستر", "Mud man"/);assert.match(m,/fun maintenanceWorkerCount/)});
+test('dialog saves crew and count for any employee',()=>{const u=src('MaintenanceUi.kt');assert.match(u,/var team by remember\(initial\)\{mutableStateOf\(maintenanceTeam\(raw\)\)\}/);assert.match(u,/\.put\("team",teamToJson\(team\)\)\.put\("teamCount",1\+team\.size\)/);const sec=u.slice(u.indexOf('طاقم المساعدين","Helper crew"'),u.indexOf('أجزاء المضخة","Pump parts"'));assert.doesNotMatch(sec,/isAdmin/)});
+test('crew shown in details team and CSV',()=>{const u=src('MaintenanceUi.kt');assert.match(u,/crewSorted\.forEach\{ m -> TeamMemberRow\(m\.name,crewRoleLabel\(m\.role,appEnglish\),HeadingCrew,lead=false\) \}/);assert.ok(src('AppModels.kt').includes('maintenanceTeam(raw).sortedWith(compareBy'));const r=src('Reports.kt');assert.match(r,/"عدد_المنفذين","طاقم_المساعدين"/);assert.match(r,/maintenanceWorkerCount\(e\.raw\)/)});

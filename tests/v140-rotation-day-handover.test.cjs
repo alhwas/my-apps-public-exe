@@ -1,0 +1,9 @@
+// 1.0.140: المناوب الآن فقط + قرب الانتقال، تقويم مضغوط + تفاصيل اليوم مع الصيانة، اقتراح المستلم، أيقونة/فلتر/CSV.
+const test=require('node:test');const assert=require('node:assert');const fs=require('fs');const path=require('path');
+const d=path.join(__dirname,'..','app/src/main/java/com/athir/androidplus');const r=f=>fs.readFileSync(path.join(d,f),'utf8');
+test('on duty now shows only the current block + transition banner',()=>{const s=r('ShiftRotation.kt');assert.match(s,/val dutyNow = onDuty\.firstOrNull \{ it\.second\.current != null \}/);assert.match(s,/in 0\.\.60/);assert.match(s,/fun RotationTransitionBanner\(/)});
+test('compact calendar with day dialog listing maintenance of that day',()=>{const s=r('ShiftRotation.kt');assert.match(s,/fun RotationDayDialog\(/);assert.match(s,/records\.filter \{ logDateKey\(it\.raw\) == date\.toString\(\) \}/);assert.match(r('MainActivity.kt'),/ShiftRotationTopBadge\([^)]*maint\) \{ entry -> loadPage\("maintenance"\)/)});
+test('clearer top icon (custom SVG, solid circle)',()=>{const s=r('ShiftRotation.kt');assert.match(s,/val RotationCalendarIcon: ImageVector by lazy/);assert.match(s,/Icon\(RotationCalendarIcon/)});
+test('handover suggests the next on-duty receiver',()=>{assert.match(r('HandoverUi.kt'),/suggestedHandoverReceiver\(session\.username,receivers\)/);assert.match(r('ShiftRotation.kt'),/fun suggestedHandoverCode\(/)});
+test('records: mini icon, day/night filter, CSV columns',()=>{const m=r('MaintenanceUi.kt');assert.match(m,/RecordShiftMiniIcon\(entry\.raw\)/);assert.match(m,/recordShiftMatches\(it\.raw,statusFilter\.removePrefix\("shift:"\)\)/);const rp=r('Reports.kt');assert.match(rp,/"الشفت","فترة_العمل"/);assert.match(rp,/"shift","shift_period"/)});
+test('version 1.0.140',()=>{assert.match(fs.readFileSync(path.join(__dirname,'..','app/build.gradle.kts'),'utf8'),/versionName = "1\.0\.1[4-9][0-9]"/)});

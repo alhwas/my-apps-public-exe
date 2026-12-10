@@ -1,0 +1,6 @@
+// 1.0.120: شريطا النظام ظاهران، والتطبيق يترك لكل منهما مساحته (لا تداخل على أندرويد 15).
+const test=require('node:test');const assert=require('node:assert');const fs=require('fs');const path=require('path');
+const root=path.resolve(__dirname,'..');const src=p=>fs.readFileSync(path.join(root,'app/src/main/java/com/athir/androidplus',p),'utf8');
+test('version 1.0.120',()=>{const g=fs.readFileSync(path.join(root,'app/build.gradle.kts'),'utf8');assert.match(g,/versionCode = (?:12[0-9]|1[3-9][0-9])/);assert.match(g,/versionName = "1\.0\.(?:12[0-9]|1[3-9][0-9])"/)});
+test('bars are shown, never hidden',()=>{const m=src('MainActivity.kt');assert.match(m,/fun setupSystemBars\(\)/);assert.match(m,/\.show\(WindowInsetsCompat\.Type\.statusBars\(\) or WindowInsetsCompat\.Type\.navigationBars\(\)\)/);assert.doesNotMatch(m,/controller\.hide\(/);assert.doesNotMatch(m,/IMMERSIVE_STICKY/)});
+test('status bar space coloured by section, nav bar space under the bottom menu',()=>{const m=src('MainActivity.kt');assert.match(m,/topBar=\{ Box\(Modifier\.fillMaxWidth\(\)\.background\([^\n]*sectionAccent\(page\)\)\.windowInsetsTopHeight\(WindowInsets\.statusBars\)\) \}/);assert.match(src('Components.kt'),/Box\(Modifier\.fillMaxWidth\(\)\.navigationBarsPadding\(\)\.padding\(start=12\.dp/);assert.match(src('HomeUi.kt'),/\.systemBarsPadding\(\)\.imePadding\(\)/)});

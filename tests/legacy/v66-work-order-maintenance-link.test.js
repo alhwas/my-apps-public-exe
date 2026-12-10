@@ -1,0 +1,21 @@
+const fs=require('fs'),assert=require('assert');
+const app=require('./_app_source.cjs')();
+const gradle=fs.readFileSync('app/build.gradle.kts','utf-8');
+assert.match(gradle,/versionCode\s*=\s*(?:69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86)/);
+assert.match(gradle,/versionName\s*=\s*"1\.0\.(?:69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86)"/);
+assert.match(app,/private fun workOrderCompletionOperationId\(workOrderId:Long\):String = "work-order-completion-\$workOrderId"/);
+assert.match(app,/private fun hasWorkOrderMaintenanceLog[\s\S]*?row\.optLong\("workOrderId",0L\)==workOrderId/);
+assert.match(app,/workOrderMaintenanceEntry\(o\.raw,issued,active\.username,assetCode\)/);
+assert.match(app,/hasWorkOrderMaintenanceLog\(confirmedRows,o\.id,o\.number\)/);
+assert.match(app,/if\(!linked\)\s*\{\s*completionLogReady=false[\s\S]*?لم أُغلق أمر العمل/);
+assert.match(app,/put\("workOrderId",order\.optLong\("id"\)\)\.put\("workOrderNo",workOrderNo\)/);
+assert.match(app,/put\("workOrderIssuedParts",safeParts\)[\s\S]*?put\("usedParts",JSONArray\(\)\)/);
+assert.match(app,/workOrderIssuedParts[\s\S]*?لم تُخصم مرة ثانية/);
+assert.match(app,/if\(raw\?\.has\("workOrderId"\)==true\)[\s\S]*?Already logged and issued by the work order; no second deduction/);
+assert.match(app,/!e\.raw\.has\("workOrderId"\)/);
+assert.match(app,/"asset_id",selected\?\.optLong\("id"\)\?:JSONObject\.NULL/);
+assert.match(app,/"asset_code",selected\?\.optString\("asset_code"\)\.orEmpty\(\)/);
+assert.match(app,/maintenanceOrderStatusLabel/); // common label helper is used by order UI
+assert.match(app,/maintenanceStatusLabel\(choice,text\)/);
+assert.match(app,/x\.optString\("asset_code"\)\.ifBlank\{x\.optString\("asset_id"\)\}/);
+console.log('PASS v1.0.67 work-order/log idempotency, no second parts deduction, status and asset alignment');

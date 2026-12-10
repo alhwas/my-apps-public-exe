@@ -1,0 +1,10 @@
+const test=require('node:test');const assert=require('node:assert');const fs=require('fs');const path=require('path');
+const d=path.join(__dirname,'..','app/src/main/java/com/athir/androidplus');const r=f=>fs.readFileSync(path.join(d,f),'utf8');
+test('professional report: HTML + SVG charts, printed by Android (no libraries)',()=>{const p=r('MaintenanceReportPdf.kt');
+  assert.match(p,/fun buildMaintenanceReportHtml\(/);assert.match(p,/createPrintDocumentAdapter\(jobName\)/);assert.match(p,/@page\{size:A4/);
+  for(const s of ['الأعطال المتكررة','الأعمال يوميًا','حسب المعدة','أنواع الأعمال','أوامر العمل المفتوحة','قطع الغيار المستهلكة','عمر أجزاء المضخات','حسب الشفت','حسب الموظف','سجل الأعمال التفصيلي'])assert.ok(p.includes(s),s);
+  assert.match(p,/ChronoUnit\.DAYS\.between\(a, b\) <= 30/);assert.match(p,/internal fun reportEsc\(/);
+  const g=fs.readFileSync(path.join(__dirname,'..','app/build.gradle.kts'),'utf8');assert.doesNotMatch(g,/itext|pdfbox|mpandroidchart/i);});
+test('report card wired at the top of the reports tab',()=>{assert.match(r('Reports.kt'),/item \{ ProReportCard\(logs,orders,config,text,reporter\) \}/);
+  assert.match(r('MaintenanceUi.kt'),/MaintenanceReports\(summary,orders,logs,config,text,onShare,onExportCsv,reporter=username\)/);});
+test('version 1.0.156',()=>{assert.match(fs.readFileSync(path.join(__dirname,'..','app/build.gradle.kts'),'utf8'),/versionName = "1\.0\.1(?:5[6-9]|[6-9][0-9])"/)});

@@ -1,0 +1,13 @@
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const app = require('./_app_source.cjs')();
+const form = app.slice(app.indexOf('@Composable private fun MaintenanceDialog'), app.indexOf('if(similarHistoryOpen) AlertDialog', app.indexOf('@Composable private fun MaintenanceDialog')));
+assert.match(form, /val existingReplacementKeys = remember\(initial,pump\)/, 'existing replacement events are recognized while editing');
+assert.match(form, /var replacedPumpPartSel by remember\(initial,pump\)\{mutableStateOf\(existingReplacementKeys\)\}/, 'existing replacement selections are restored');
+assert.match(form, /val selectedPositions=partTypes\.flatMap/, 'replacement controls are built for selected pump parts');
+assert.doesNotMatch(form, /if\(initial==null\)\s*\{\s*Text\(text\("حدد المواضع/, 'replacement controls are not hidden in edit mode');
+assert.match(form, /val savedReplacementEvents = if\(raw\?\.optString\("pump",raw\.optString\("assetCode"\)\) == pump\) raw\?\.optJSONArray\("replacedPumpParts"\)/, 'historical replacement events are copied forward');
+assert.match(form, /key in replacedPumpPartSel && key in pumpPartSel && key !in existingReplacementKeys/, 'new replacements are saved for both create and edit');
+assert.match(form, /\.put\("replacedPumpParts",replacementEvents\)/, 'saved replacement event array is attached to the record');
+assert.match(form, /installedAt",timestamp/, 'replacement uses the maintenance record date/time');
+console.log('PASS v1.0.80: explicit pump replacement can be added while editing; old events are preserved; ordinary part selection does not reset life.');

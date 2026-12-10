@@ -1,0 +1,25 @@
+// Source regression checks for AndroidPlus v1.0.64 vibration controls and activation feedback.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const app = require('./_app_source.cjs')();
+const manifest = fs.readFileSync('app/src/main/AndroidManifest.xml', 'utf8');
+const gradle = fs.readFileSync('app/build.gradle.kts', 'utf8');
+assert.match(manifest, /android\.permission\.VIBRATE/);
+assert.match(gradle, /versionCode = (?:69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86)/);
+assert.match(gradle, /versionName = "1\.0\.(?:69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86)"/);
+assert.match(app, /var vibrationEnabled by remember \{ mutableStateOf\(uiPrefs\.getBoolean\("vibrationEnabled", true\)\) \}/);
+assert.match(app, /vibrationIntensity=\d+|vibrationIntensity by remember \{ mutableIntStateOf\(uiPrefs\.getInt\("vibrationIntensity", 55\)/);
+assert.match(app, /vibrationSupported = remember\(ctx\) \{ UiHaptics\.isSupported\(ctx\) \}/);
+assert.match(app, /SettingsToggleAction\(Icons\.Default\.TouchApp,text\("الاهتزاز","Vibration"\)/);
+assert.match(app, /Slider\(value=vibrationIntensity\.toFloat\(\),onValueChange=onVibrationIntensity,valueRange=10f\.\.100f,steps=8/);
+assert.match(app, /if\(vibrationEnabled && vibrationSupported\) UiHaptics\.vibrate\(ctx,true,next,HapticFeedbackKind\.PREVIEW\)/);
+assert.match(app, /vibrator\.hasAmplitudeControl\(\)[\s\S]*VibrationEffect\.DEFAULT_AMPLITUDE/);
+assert.match(app, /kind == "save" \|\| kind == "upload" \|\| kind == "delete"\) UiHaptics\.vibrate/);
+assert.match(app, /HapticFeedbackKind\.CANCEL/);
+assert.match(app, /putBoolean\("soundEnabled", next\)\.commit\(\)/);
+assert.match(app, /showToast\(text\("تم التفعيل", "Enabled"\), ToastKind\.SAVE\)/);
+assert.match(app, /UiSound\.play\(ctx, "activation"\)/);
+assert.match(app, /"activation" -> tone\(660\.0, 100, \.42\) \+ gap\(35\) \+ tone\(880\.0, 150, \.42\)/);
+assert.match(app, /R\.raw\.grain_vivo/);
+assert.match(app, /R\.raw\.rise/);
+console.log('PASS: vibration permission, capability-aware adjustable haptics, preview feedback, save/cancel/upload feedback, and sound-enabled confirmation');

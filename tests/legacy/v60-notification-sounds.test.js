@@ -1,0 +1,18 @@
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const app = require('./_app_source.cjs')();
+const gradle = fs.readFileSync('app/build.gradle.kts', 'utf8');
+assert.match(gradle, /versionCode = (?:69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86)/);
+assert.match(gradle, /versionName = "1\.0\.(?:69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86)"/);
+assert.ok(fs.statSync('app/src/main/res/raw/grain_vivo.mp3').size > 1000);
+assert.ok(fs.statSync('app/src/main/res/raw/rise.mp3').size > 1000);
+assert.match(app, /"save" -> R\.raw\.grain_vivo/);
+assert.match(app, /"upload" -> R\.raw\.rise/);
+assert.match(app, /"error" -> tone\(233\.0, 130/);
+assert.match(app, /showToast\(text\("تم التفعيل", "Enabled"\), ToastKind.SAVE\)/);
+assert.match(app, /putBoolean\("soundEnabled", next\)\.commit\(\)[\s\S]*?if \(next\) \{[\s\S]*?UiSound\.play\(ctx, "activation"\)/);
+assert.match(app, /"تم الرفع"/);
+assert.match(app, /"تم الحفظ والرفع"/);
+assert.match(app, /"تعذر إكمال الطلب"/);
+assert.match(app, /لم يتم الحفظ؛ حدث خطأ/);
+console.log('PASS v1.0.64 packaged save/upload sounds, distinct error and activation cues, persisted sound-toggle confirmation and version contract');

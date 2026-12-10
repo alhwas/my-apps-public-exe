@@ -1,0 +1,9 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const app=require('./_app_source.cjs')();
+const gradle=fs.readFileSync(path.join(root,'app/build.gradle.kts'),'utf8');
+const worker=fs.readFileSync(path.join(root,'deployment/inventory-worker-v1.0.114-crew-roles.js'),'utf8');
+test('version advances from supplied 1.0.89 baseline',()=>{assert.match(gradle,/versionCode = (?:9[3456789]|(?:10[0-9]|(?:11[0-9]|(?:12[0-9]|1[3-9][0-9]))))/);assert.match(gradle,/versionName = "1\.0\.(?:9[3456789]|(?:10[0-9]|(?:11[0-9]|(?:12[0-9]|1[3-9][0-9]))))"/)});
+test('FCM stock payload is preserved and routed from notification tap',()=>{for(const key of ['itemId','itemName','quantityBefore','quantityAfter','quantity','delta','minimumQuantity','lowStock','source','workOrderId'])assert.match(app,new RegExp('"'+key+'"'));assert.match(app,/requestStockAlert\(intent\)/);assert.match(app,/StockNotificationDialog/);assert.match(app,/loadPage\("inventory"\)/)});
+test('alert surfaces stock delta, threshold, maintenance context and reduced-motion vector',()=>{assert.match(app,/قبل \$\{alert\.quantityBefore\}/);assert.match(app,/minimum \$\{alert\.minimumQuantity\}/);assert.match(app,/MaintenanceNotificationDialog/);assert.doesNotMatch(app,/Maintenance work order \\${alert\.workOrderId}/);assert.match(app,/Reduce Motion|reduceMotion/);assert.match(app,/SvgIcons\.Inventory/);assert.match(app,/setStyle\(Notification\.BigTextStyle\(\)\.setBigContentTitle\(title\)\.bigText\(expandedBody\?/)});
+test('merged Worker emits the data used by the Android alert',()=>{for(const key of ['inventory.item_added','inventory.stock_changed','quantityBefore','quantityAfter','minimumQuantity','lowStock','workOrderId'])assert.ok(worker.includes(key),key)});

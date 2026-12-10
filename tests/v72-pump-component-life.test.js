@@ -1,0 +1,13 @@
+const fs=require('fs'),assert=require('assert');
+const app=require('./_app_source.cjs')();
+assert.match(app,/"seat_top" to "مقعد فالف علوي"/);
+assert.match(app,/"seat_bottom" to "مقعد فالف سفلي"/);
+assert.match(app,/pumpPartLifespanHours/);
+assert.match(app,/private fun partInstallationMillis/);
+assert.match(app,/replacedPumpParts/);
+assert.match(app,/pumpPartInstallations/);
+assert.match(app,/private fun partAgeHours/);
+assert.match(app,/ratio>=1\.0->Danger;ratio>=\.8->Warning/);
+assert.match(app,/أجزاء المضخة والعمر الافتراضي/);
+assert.doesNotMatch(app,/PumpPartsLifeTable|عمر أجزاء Mud Pump/);
+console.log('PASS pump lifecycle monitor reads explicit hours-based replacement events; v1.0.80 records explicit replacements in add and edit maintenance');

@@ -1,0 +1,41 @@
+// v1.0.79 combines the provided pump-life fix with a clearer, copyable work-order serial.
+const fs = require('fs');
+const assert = require('assert');
+const app = require('./_app_source.cjs')();
+const gradle = fs.readFileSync('app/build.gradle.kts', 'utf8');
+assert.match(gradle, /versionCode\s*=\s*(?:79|80|81|82|83|84|85|86)/);
+assert.match(gradle, /versionName\s*=\s*"1\.0\.(?:79|80|81|82|83|84|85|86)"/);
+assert.match(app, /private fun displayWorkOrderNumber\(orderId:Long, fallback:String=""\):String =\s*if\(orderId>0L\) "MNT-\$\{orderId\.toString\(\)\.padStart\(6,'0'\)\}" else fallback\.trim\(\)/);
+assert.match(app, /private fun maintenanceWorkOrderNumber\(operationId:String\):String/);
+assert.match(app, /\.put\("work_order_no",number\)/);
+const start = app.indexOf('@Composable private fun MaintenanceRecordCard');
+const end = app.indexOf('@Composable private fun MaintenanceInfoChip', start);
+assert(start >= 0 && end > start, 'maintenance card section exists');
+const card = app.slice(start, end);
+const collapsed = card.slice(0, card.indexOf('AnimatedVisibility(expanded'));
+const expanded = card.slice(card.indexOf('AnimatedVisibility(expanded'));
+assert.match(card, /orders\.firstOrNull[\s\S]*storedOrderNo\.isNotBlank\(\)[\s\S]*it\.number\.trim\(\)==storedOrderNo/);
+assert.match(collapsed, /المسؤول/);
+assert.doesNotMatch(collapsed, /Text\([^\n]*(?:storedOrderNo|orderNumber|workOrderNo)/);
+assert.match(expanded, /رقم أمر العمل/);
+assert.match(expanded, /ClipData\.newPlainText\("رقم أمر العمل",orderNumber\)/);
+assert.match(expanded, /ContentCopy/);
+assert.match(expanded, /المسؤول عن العمل/);
+assert.match(expanded, /أنشأ أمر العمل/);
+assert.match(app, /\.put\("workOrderCreatedBy",order\.optString\("created_by"\)\)/);
+assert.match(app, /Text\(displayWorkOrderNumber\(o\.id,o\.number\)/);
+assert.match(app, /displayWorkOrderNumber\(o\.id,o\.number\),o\.id\.toString\(\)/);
+// Full record details also resolve old logs by stable internal link and display the concise number.
+assert.match(app, /MaintenanceDetailsDialog\(maintenanceDetail!!,itemsState,orders,text/);
+assert.match(app, /Text\(text\("سجل مرتبط بأمر العمل \$displayOrderNo"/);
+// Supplied pump-life correction remains present and the monitoring grid still has details.
+assert.match(app, /private fun partInstallationMillis/);
+assert.match(app, /var detail by remember \{ mutableStateOf<Pair<String,String>\?>\(null\) \}/);
+assert.match(app, /detail=part to position/);
+const worker = fs.readFileSync('inventory-worker-fcm.js', 'utf8');
+assert.match(worker, /function pumpInstallationEventsFromMaintenanceRows/);
+assert.match(worker, /pump_part_installations/);
+assert.match(worker, /cleanName\(body.type\)===\"maintenance_create\"/);
+assert.match(worker, /maintenanceSignature\(rows,canonicalInstallations\)/);
+assert.equal(fs.readFileSync('inventory-worker-fcm.js','utf8'), fs.readFileSync('worker-inventory.js','utf8'), 'both delivered Worker copies are identical');
+console.log('v79 work-order display and pump-life source checks passed');

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "597355892277",
+    "project_id": "inventory-1285a",
+    "storage_bucket": "inventory-1285a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:597355892277:android:e1b3f74404b17e8177eb7c",
+        "android_client_info": {
+          "package_name": "com.athir.androidplus"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBJ_G-VP6nlBZPTuwvU-rmCoo5Jrfrk-ts"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

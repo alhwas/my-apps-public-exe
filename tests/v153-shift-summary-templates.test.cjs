@@ -1,0 +1,12 @@
+const test=require('node:test');const assert=require('node:assert');const fs=require('fs');const path=require('path');
+const d=path.join(__dirname,'..','app/src/main/java/com/athir/androidplus');const r=f=>fs.readFileSync(path.join(d,f),'utf8');
+test('handover: shift summary from my records and open orders replaces recent text chips',()=>{const h=r('HandoverUi.kt');const m=r('MainActivity.kt');
+  assert.match(h,/fun shiftSummaryWorks\(logs:List<MaintenanceEntry>, username:String/);assert.match(h,/now-13\*3_600_000L/);
+  assert.match(h,/fun shiftOpenOrders\(orders:List<WorkOrder>, username:String\)/);
+  assert.doesNotMatch(h,/getString\("recent_works"/);assert.doesNotMatch(h,/val quick=recent/);
+  assert.match(h,/remove\("src"\)/);assert.match(m,/shiftLogs = maint, openOrders = orders(?:, checklist = configHandoverPoints\(maintenanceConfig\))?\)/);});
+test('maintenance: similar records become fill-from templates (flat list)',()=>{const mu=r('MaintenanceUi.kt');
+  assert.match(mu,/fun fillFrom\(prev:JSONObject\)/);assert.match(mu,/TextButton\(onClick=\{ fillFrom\(prev\.raw\) \}\)/);
+  const i=mu.indexOf('if(similarHistoryOpen) AlertDialog(');assert.doesNotMatch(mu.slice(i,i+2500),/Card\(/);
+  assert.match(r('Components.kt'),/internal fun showAppToast\(/);});
+test('version 1.0.153',()=>{assert.match(fs.readFileSync(path.join(__dirname,'..','app/build.gradle.kts'),'utf8'),/versionName = "1\.0\.1(?:5[3-9]|[6-9][0-9])"/)});

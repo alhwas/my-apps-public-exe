@@ -1,0 +1,21 @@
+const fs = require("fs"), assert = require("assert"), path = require("path");
+const root = path.join(__dirname, "..");
+const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
+const gradle = read("app/build.gradle.kts");
+const upd = read("app/src/main/java/com/athir/androidplus/UpdateDownload.kt");
+const manifest = read("app/src/main/AndroidManifest.xml");
+const paths = read("app/src/main/res/xml/file_paths.xml");
+
+assert.ok(/versionCode = 17[3-9]/.test(gradle), "versionCode >= 173");
+assert.ok(/versionName = "1\.0\.17[3-9]"/.test(gradle), "versionName >= 1.0.173");
+assert.ok(upd.includes('UPDATE_FIXED_NAME = "inventory.apk"'), "fixed name inventory.apk");
+assert.ok(upd.includes("DownloadManager.Request(uri)"), "DownloadManager handles update download");
+assert.ok(upd.includes("manager.enqueue(request)"), "DownloadManager enqueues update");
+assert.ok(upd.includes("Environment.DIRECTORY_DOWNLOADS"), "public Downloads dir");
+assert.ok(upd.includes("updateInstallUri"), "installer opens persistent Downloads file");
+assert.ok(upd.includes("getUriForDownloadedFile(id)"), "install URI comes from DownloadManager");
+assert.ok(!upd.match(/filesDir, "updates"\)\s*\)\s*\.\s*delete|remove.*updates.*delete/), "final location is not removed internal-only");
+assert.ok(!upd.includes("apk.versionName == expectedVersion") && !upd.includes("apk.versionName != expectedVersion"), "no versionName equality gate (1.0.175 fix kept)");
+assert.ok(!manifest.includes("WRITE_EXTERNAL_STORAGE") && !manifest.includes("READ_EXTERNAL_STORAGE"), "DownloadManager needs no legacy storage permission");
+assert.ok(manifest.includes("REQUEST_INSTALL_PACKAGES"), "REQUEST_INSTALL_PACKAGES kept");
+console.log("v172: all DownloadManager update checks passed");

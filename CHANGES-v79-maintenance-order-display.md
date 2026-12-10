@@ -1,0 +1,9 @@
+# v1.0.79 — work-order display and pump-part lifespan
+
+- Work-order IDs used internally for linking/idempotency remain unchanged. The interface shows a short sequential `MNT-000123` label derived from the server row ID.
+- Maintenance cards show the responsible employee, not the opaque internal key. Expanding the record shows the short number with a copy button and, when available, the assignee and order creator. Full record details resolve existing orders by their internal link key too.
+- Work-order cards, details, edit title, asset details and search use the concise number; search continues to accept the underlying ID/key.
+- Includes the supplied ChatGPT pump-life adjustment: explicit replacement dates reset the hours counter; older records without an explicit installation timestamp use the first dated occurrence; tapping a monitoring cell shows install/replacement and hours details.
+- Integrates the supplied v1.0.79 Worker changes with an additional reliability fix: new offline maintenance records' explicit replacement events are written to the canonical D1 `pump_part_installations` store, old replacement events in maintenance entries are migrated on GET, and stale device snapshots cannot erase them. The maintenance ETag includes the shared event list so clients don't stay on stale installation history.
+- Root Worker files `inventory-worker-fcm.js` and `worker-inventory.js` are identical. The included standalone Worker file is the merged build; it has not been deployed or tested against live D1 by Wabi. The user reported deploying the prior supplied Worker, which predates this extra operation-event capture and ETag update; replace that deployed code with this merged file for the complete flow.
+- Asset edit/archive/restore remains in the Worker from v1.0.78; it is not changed by this merge.

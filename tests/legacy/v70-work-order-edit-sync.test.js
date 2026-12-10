@@ -1,0 +1,21 @@
+const fs=require('node:fs');
+const assert=require('node:assert/strict');
+const app=require('./_app_source.cjs')();
+const worker=fs.readFileSync('deployment/worker-2-announcements.js','utf8');
+const gradle=fs.readFileSync('app/build.gradle.kts','utf8');
+assert.match(gradle,/versionCode\s*=\s*(?:70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86)/);
+assert.match(gradle,/versionName\s*=\s*"1\.0\.(?:70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86)"/);
+assert.match(app,/if \(op\.optString\("type"\) == "maintenance_edit"\) syncMaintenanceWorkOrderForEdit\(session, op\)/);
+const helper=app.slice(app.indexOf('private suspend fun syncMaintenanceWorkOrderForEdit'),app.indexOf('/** Quantity uploads',app.indexOf('private suspend fun syncMaintenanceWorkOrderForEdit')));
+assert.match(helper,/val number=entry\.optString\("workOrderNo",entry\.optString\("work_order_no"\)\)\.trim\(\)/);
+assert.match(helper,/if\(number\.isBlank\(\)\) return/);
+assert.match(helper,/firstOrNull \{ it\.optString\("work_order_no"\)\.trim\(\)==number \}/);
+assert.match(helper,/val statuses=listOf\("open","in_progress","pending","closed"\)/);
+assert.match(helper,/Api\.request\("\/maintenance\/work-orders\/\$\{order\.optLong\("id"\)\}","PATCH"/);
+assert.match(helper,/\.put\("status",status\)/);
+assert.match(helper,/updated\?\.optString\("work_order_no"\)!=number \|\| updated\.optString\("status"\)!=status/);
+assert.doesNotMatch(helper,/Api\.request\("\/maintenance\/work-orders","POST"/);
+// The Worker PATCH-by-ID contract supports the fields the edit synchronizer updates.
+const patch=worker.slice(worker.indexOf('if (path.startsWith("/maintenance/work-orders/") && request.method === "PATCH")'),worker.indexOf('if (path === "/maintenance/audit"'));
+for(const field of ['asset_code','site','problem_type','priority','status','assigned_to','description','completed_at']) assert.ok(patch.includes(`'${field}'`),`Worker PATCH allows ${field}`);
+console.log('PASS v1.0.70 maintenance edits PATCH the exact stable-linked order; no create-on-edit; lifecycle fields are supported by Worker contract');

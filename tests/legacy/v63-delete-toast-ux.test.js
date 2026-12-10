@@ -1,0 +1,24 @@
+// Source-level regression checks for the 1.0.63 unified delete and toast behavior.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const app = require('./_app_source.cjs')();
+const worker = fs.readFileSync('deployment/worker-2-announcements.js', 'utf8');
+assert.match(app, /private enum class ToastKind[\s\S]*SAVE\(2_000L\), UPLOAD\(2_000L\), DELETE\(2_000L\), ERROR\(3_500L\)/);
+assert.match(app, /data class ToastEvent[\s\S]*onTimeout/);
+assert.match(app, /toastEvents=toastEvents\+event/);
+assert.match(app, /onDismiss\(event\.id\)/);
+assert.doesNotMatch(app, /normalized\.contains|listOf\("لم يتم الحفظ"/);
+assert.match(app, /DeleteConfirmationDialog\([\s\S]*request\.title,request\.itemName,request\.consequence/);
+assert.match(app, /Icons\.Filled\.DeleteOutline[\s\S]*Color\(0xFFB3261E\)/);
+assert.match(app, /focusRequester\(cancelFocus\)/);
+assert.match(app, /showToast\([\s\S]*5_000L[\s\S]*actionLabel=text\("تراجع", "Undo"\)/);
+assert.match(app, /onTimeout=\{ if\(consumed\.compareAndSet\(false,true\)\) runRequest \{ request\.action\(\) \} \}/);
+assert.match(app, /if \(notify && !isAndroidPlusForeground\(\)\) AppAlerts\.post/);
+assert.match(app, /if \(!allowInAppOnly && \(isAndroidPlusForeground\(\) \|\| !systemPermissionGranted\)\) return 0/);
+assert.match(app, /fun softDeleteCue\(\)[\s\S]*523\.0[\s\S]*392\.0[\s\S]*\.35/);
+assert.match(app, /kind == "save" \|\| kind == "upload" \|\| kind == "delete"\) UiHaptics\.vibrate/);
+assert.match(app, /R\.raw\.grain_vivo/);
+assert.match(app, /R\.raw\.rise/);
+assert.match(worker, /UPDATE inventory_items SET active=0[\s\S]*Item archived/, 'the unchanged Worker archives inventory items');
+assert.match(worker, /path === "\/maintenance\/entries" && request\.method === "DELETE"/);
+console.log('PASS: unified confirmation, explicit queued toasts, delayed undo, foreground suppression, delete sound and haptic');

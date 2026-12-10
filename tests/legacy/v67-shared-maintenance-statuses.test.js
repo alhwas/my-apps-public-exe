@@ -1,0 +1,37 @@
+const fs = require('fs');
+const assert = require('assert');
+const app = require('./_app_source.cjs')();
+const gradle = fs.readFileSync('app/build.gradle.kts', 'utf8');
+assert.match(gradle, /versionCode\s*=\s*(?:69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86)/);
+assert.match(gradle, /versionName\s*=\s*"1\.0\.(?:69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86)"/);
+assert.match(app, /private val MaintenanceLifecycleChoices = listOf\("open", "in_progress", "pending", "completed"\)/);
+assert.match(app, /MaintenanceLifecycleChoices\.forEach/);
+assert.match(app, /maintenanceStatusGroup\(status\)==choice/);
+assert.match(app, /"متابعة".*-> "in_progress"|"needsfollowup"[\s\S]*?-> "in_progress"/);
+assert.match(app, /"معلّق"/);
+assert.match(app, /"مفتوح"/);
+assert.match(app, /"مكتمل"/);
+assert.match(app, /private fun maintenanceRecordStatusValue[\s\S]*?"NeedsFollowUp"[\s\S]*?"Pending"[\s\S]*?"Completed"/);
+assert.match(app, /private fun workOrderApiStatus[\s\S]*?"closed"[\s\S]*?"in_progress"[\s\S]*?"pending"[\s\S]*?"open"/);
+assert.match(app, /private fun isPersistentHighPriorityMaintenanceAlert[\s\S]*?"urgent"[\s\S]*?lifecycle in setOf\("open","in_progress","pending"\)/);
+assert.match(app, /homeCriticalMaintenanceAlerts = remember\(orders,maint\)/);
+assert.match(app, /val currentSiteLocation=maintenanceConfig\.optString\("siteLocation"\)\.trim\(\)[\s\S]*?val siteLocationForEdit=if\(currentSiteLocation\.isNotBlank\(\)\)[\s\S]*?updated\.put\("_entryKey",targetKey\)[\s\S]*?put\("siteLocationAtSave",siteLocationForEdit\)/);
+assert.match(app, /criticalAlerts \+ announcements/);
+assert.match(app, /representedByOrder = linkedId in linkedOrderIds \|\| \(linkedNumber\.isNotBlank\(\) && linkedNumber in linkedOrderNumbers\)/);
+assert.match(app, /onOpenMaintenanceRecord=\{entry->loadPage\("maintenance"\);selectMaintenanceTab\(0\);maintenanceDetail=entry\}/);
+assert.match(app, /onOpenWorkOrder=\{order->selectMaintenanceTab\(1\);selectedOrder=order;dialog="orderDetails"/);
+console.log('PASS v1.0.68 shared lifecycle and edited-location snapshot, legacy compatibility, persistent Updates alert and record navigation');
+// Multiple maintenance photos: gallery batches, repeated camera captures, URL inputs,
+// individual removal, JSON-array persistence, and legacy single-image fallback.
+assert.match(app, /ActivityResultContracts\.GetMultipleContents\(\)/);
+assert.match(app, /uploadMaintenanceUris\(uris\)/);
+assert.match(app, /ActivityResultContracts\.TakePicture\(\)/);
+assert.match(app, /uploadMaintenanceUris\(listOf\(uri\)\)/);
+assert.match(app, /previewImageUrls\.filterNot \{ it\.equals\(url, true\) \}/);
+assert.match(app, /put\("imageUrls",images\)\.put\("imageUrl",urls\.firstOrNull\(\)\)/);
+assert.match(app, /val images = raw\.optJSONArray\("imageUrls"\)/);
+assert.ok(app.includes('else listOf(raw.optString("imageUrl").trim()).filter(String::isNotBlank)'));
+assert.match(app, /text\("اختيار صور متعددة","Select multiple photos"\)/);
+const worker = fs.readFileSync('deployment/worker-2-announcements.js', 'utf8');
+assert.match(worker, /function storedMaintenanceData\(item\) \{\s+const data = \{ \.\.\.\(item \|\| \{\}\) \};/);
+console.log('PASS multi-photo gallery/camera/link editing, persistence and legacy single-image compatibility');

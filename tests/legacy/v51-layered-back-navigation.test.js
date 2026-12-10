@@ -1,0 +1,41 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const source = require('./_app_source.cjs')();
+const gradle = fs.readFileSync('app/build.gradle.kts', 'utf8');
+const inventory = source.slice(source.indexOf('@Composable private fun InventoryScreen'), source.indexOf('@Composable private fun InventoryItemRow'));
+const maintenanceStart = source.indexOf('@Composable private fun MaintenanceScreen');
+const maintenance = source.slice(maintenanceStart, maintenanceStart + 9000);
+const back = source.slice(source.indexOf('fun handleBack()'), source.indexOf('val visitSessionId'));
+assert.match(inventory, /BackHandler\(enabled = editingItemId != null \|\| search\.isNotBlank\(\) \|\| lowStockOnly \|\| searchOpen\)/);
+assert.match(inventory, /onSearch\(""\)[\s\S]*onClearLowStock\(\)[\s\S]*searchOpen = false[\s\S]*listState\.requestScrollToItem\(0\)/);
+assert.match(inventory, /if \(editingItemId != null\)[\s\S]*if \(!saveBusy\) onCancelQuantity\(\)/);
+assert.match(maintenance, /BackHandler\(enabled = showSearchDialog \|\| showDatePicker \|\| logQuery\.isNotBlank\(\) \|\| statusFilter\.isNotBlank\(\) \|\| dateFilter\.isNotBlank\(\)\)/);
+assert.match(maintenance, /showSearchDialog -> showSearchDialog = false[\s\S]*showDatePicker -> showDatePicker = false[\s\S]*logQuery = ""[\s\S]*statusFilter = ""[\s\S]*onDateFilter\(""\)[\s\S]*listState\.requestScrollToItem\(0\)/);
+// 1.0.151: بلا سجل تبويبات — «رجوع» من أي قسم صيانة يعود إلى «السجل» مباشرة.
+assert.doesNotMatch(back, /maintenanceTabBackStack/);
+assert.match(back, /page == "maintenance" && maintenanceTab != 0 -> \{\s*maintenanceTab = 0/);
+assert.match(back, /page == "maintenance" && maintenanceTab != 0/);
+assert.match(back, /page == "inventory" \|\| page == "maintenance" -> \{\s*navigationStack\.clear\(\)\s*page = "home"/);
+assert.match(source, /if \(target == "inventory" && currentModule != "inventory"\) resetInventoryListOnEntry = true/);
+assert.match(source, /if \(target == "maintenance" && currentModule != "maintenance"\) resetMaintenanceListOnEntry = true/);
+assert.match(source, /if \(target == "settings"\) resetSettingsScrollOnEntry = true/);
+assert.match(source, /if\(session\?\.admin==true\)dialog="backup"/);
+assert.match(gradle, /versionCode = (?:69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86)/);
+assert.match(gradle, /versionName = "1\.0\.(?:69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86)"/);
+console.log('PASS: Inventory/Maintenance transient Back layers clear search, filters, dialogs and selection before module-root exit; module roots return to integrated Home; prior re-entry and admin backup guards remain.');
+// Device caches remain account-scoped; calendar dates come from shared maintenance records,
+// never from local file save timestamps.
+assert.match(source, /fun cacheKey\(name: String\) = "\$\{session\?\.username\.orEmpty\(\)\}_\$name"/);
+const cacheCalls = [...source.matchAll(/(?:cachedJson|saveCachedJson|DataCache\.remove)\([^\n]*\)/g)].map(m => m[0]);
+const relevantCacheCalls = cacheCalls.filter(call => /inventory_|maintenance_/.test(call) && !call.includes('_offline_outbox'));
+assert(relevantCacheCalls.length > 0, 'inventory/maintenance cache reads and writes are present');
+assert(relevantCacheCalls.every(call => call.includes('cacheKey(') || /\$\{actor\}_inventory_new_item_drafts/.test(call)), 'all relevant cache reads/writes/removals use account-scoped keys');
+assert.match(source, /private fun logDateKey\(raw:JSONObject\):String[\s\S]{0,700}raw\.optString\("date"\)\.take\(10\)/);
+assert.match(source, /logs\.map \{ logDateKey\(it\.raw\) \}[\s\S]{0,160}\.toSet\(\)/);
+assert.match(source, /saveJsonBackup\(ctx, filename, inventoryBackupJson\(itemsState\)\.toString\(2\)\)/);
+console.log('PASS: local Inventory/Maintenance cache stays per-account; maintenance calendar dates derive from record timestamps/date fields, not local backup-save dates.');
+assert.match(source, /prefs\.edit\(\)\.putLong\("\$\{account\}_\$\{section\}_local_saved_at", System\.currentTimeMillis\(\)\)\.apply\(\)/);
+assert.match(source, /cachePrefs\.getLong\("\$\{session!!\.username\}_inventory_local_saved_at", 0L\)/);
+assert.match(source, /cachePrefs\.getLong\("\$\{session!!\.username\}_maintenance_local_saved_at", 0L\)/);
+assert.match(source, /LocalCacheTimestamp\(localSaveMillis,text\)/);
+console.log('PASS: each signed-in account has separate Inventory and Maintenance local-snapshot timestamps, shown independently of record dates.');

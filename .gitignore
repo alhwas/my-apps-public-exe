@@ -1,0 +1,11 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+
+# مفاتيح التوقيع لا تُرفع إلى GitHub أبدًا
+keystore.properties
+*.jks
+*.keystore

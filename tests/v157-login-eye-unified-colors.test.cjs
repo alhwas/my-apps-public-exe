@@ -1,0 +1,12 @@
+const test=require('node:test');const assert=require('node:assert');const fs=require('fs');const path=require('path');
+const d=path.join(__dirname,'..','app/src/main/java/com/athir/androidplus');const r=f=>fs.readFileSync(path.join(d,f),'utf8');
+test('password eye on login and account dialogs',()=>{const h=r('HomeUi.kt');const s=r('SettingsUi.kt');const k=r('SettingsKit.kt');
+  assert.match(h,/visualTransformation=if \(showSecret\) VisualTransformation\.None else PasswordVisualTransformation\(\)/);assert.match(h,/SvgIcons\.EyeOff else SvgIcons\.Eye/);
+  assert.match(k,/fun PasswordField\(/);assert.equal((s.match(/PasswordField\(secret,/g)||[]).length,2);});
+test('no section selector — unified system, always "both"',()=>{const s=r('SettingsUi.kt');const m=r('MainActivity.kt');
+  assert.doesNotMatch(s,/listOf\("both","inventory","maintenance"\)/);assert.equal((s.match(/val section="both"/g)||[]).length,2);
+  assert.doesNotMatch(m,/active\.section in listOf/);});
+test('log card: coloured work type, responsible label, date and equipment',()=>{const mu=r('MaintenanceUi.kt');
+  assert.match(mu,/fun maintenanceTypeColor\(type:String\):Color/);assert.match(mu,/color=typeColor/);
+  assert.match(mu,/SpanStyle\(color=HeadingResponsible,fontWeight=FontWeight\.Bold\)/);assert.match(mu,/color=HeadingDate/);assert.match(mu,/color=HeadingEquipment/);});
+test('version 1.0.157',()=>{assert.match(fs.readFileSync(path.join(__dirname,'..','app/build.gradle.kts'),'utf8'),/versionName = "1\.0\.1(?:5[7-9]|[6-9][0-9])"/)});

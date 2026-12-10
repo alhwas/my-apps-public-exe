@@ -1,0 +1,10 @@
+// 1.0.141: تقويم كامل في نافذة + بحث + مواعيد/ملاحظات بتذكير + تنبيهات الدوام — محليًا بلا Worker.
+const test=require('node:test');const assert=require('node:assert');const fs=require('fs');const path=require('path');
+const d=path.join(__dirname,'..','app/src/main/java/com/athir/androidplus');const r=f=>fs.readFileSync(path.join(d,f),'utf8');
+test('full calendar window with search and add',()=>{const a=r('AgendaUi.kt');assert.match(a,/fun RotationCalendarScreen\(/);assert.match(a,/fun AgendaSearchDialog\(/);assert.match(a,/IconButton\(onClick = \{ search = true \}\)/);assert.match(r('ShiftRotation.kt'),/if \(fullOpen\) RotationCalendarScreen\(/)});
+test('appointments stored locally and shown in the day dialog',()=>{const a=r('AgendaUi.kt');assert.match(a,/getSharedPreferences\(PREFS, Context\.MODE_PRIVATE\)/);assert.match(a,/fun AgendaEditorDialog\(/);assert.match(r('ShiftRotation.kt'),/AgendaDaySection\(date, dark, text\)/)});
+test('local alarms: shift start/end, leave, return, appointments; rescheduled on boot',()=>{const a=r('AgendaUi.kt');for(const k of ['"start:','"end:','"leave:','"back:','"agenda:'])assert.ok(a.includes(k),k);assert.match(a,/setExactAndAllowWhileIdle/);assert.match(a,/class RotationReminderReceiver/);assert.match(a,/class RotationBootReceiver/);
+  const m=fs.readFileSync(path.join(__dirname,'..','app/src/main/AndroidManifest.xml'),'utf8');assert.match(m,/RECEIVE_BOOT_COMPLETED/);assert.match(m,/\.RotationReminderReceiver/);assert.match(m,/\.RotationBootReceiver/);
+  assert.match(r('MainActivity.kt'),/RotationReminders\.updateContext\(ctx\.applicationContext, myShiftCodeNow, rotationAnchorNow\)/)});
+test('no worker changes needed (schema unchanged)',()=>{const w=fs.readFileSync(path.join(__dirname,'..','deployment/inventory-worker-v1.0.115-crew-roles.js'),'utf8');assert.match(w,/schema-6\.(?:1-shift-codes|2-viewer-accounts|3-checklists)/)});
+test('version 1.0.141',()=>{assert.match(fs.readFileSync(path.join(__dirname,'..','app/build.gradle.kts'),'utf8'),/versionName = "1\.0\.1(?:4[1-9]|5[0-9]|[6-9][0-9])"/)});

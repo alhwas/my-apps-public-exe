@@ -1,0 +1,15 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const source = require('./_app_source.cjs')();
+const gradle = fs.readFileSync('app/build.gradle.kts', 'utf8');
+assert.match(source, /val settingsScrollState = rememberScrollState\(\)/);
+assert.match(source, /if \(target == "settings"\) resetSettingsScrollOnEntry = true/);
+assert.match(source, /if \(page == "settings" && resetSettingsScrollOnEntry\) \{\s*settingsScrollState\.scrollTo\(0\)/);
+assert.match(source, /SettingsScreen\([^\n]*settingsScrollState/);
+assert.match(source, /verticalScroll\(scrollState\)/);
+assert.match(source, /if \(target == "inventory" && currentModule != "inventory"\) resetInventoryListOnEntry = true/);
+assert.match(source, /if \(target == "maintenance" && currentModule != "maintenance"\) resetMaintenanceListOnEntry = true/);
+assert.match(source, /if\(session\?\.admin==true\)dialog="backup"/);
+assert.match(gradle, /versionCode = (?:69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86)/);
+assert.match(gradle, /versionName = "1\.0\.(?:69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86)"/);
+console.log('PASS: Settings re-entry resets to top; Inventory/Maintenance resets and admin backup guard retained.');

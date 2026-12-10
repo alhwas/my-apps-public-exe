@@ -1,0 +1,15 @@
+# v1.0.67 — unified maintenance statuses and persistent priority alerts
+
+- The maintenance-record form, maintenance log filter, Work Orders detail and Work Orders edit now show the same ordered Arabic lifecycle: «مفتوح»، «قيد التنفيذ»، «معلّق»، «مكتمل».
+- Existing values remain compatible: `NeedsFollowUp` / `follow_up` / «متابعة» display as «قيد التنفيذ»; `Pending` / «معلق» display as «معلّق»; completion aliases (including `closed`) display as «مكتمل»; open/new aliases display as «مفتوح».
+- Direct maintenance records continue using the established `Open`, `NeedsFollowUp`, `Pending`, and `Completed` values. Work-order completion continues using the Worker's established `closed` token. No migration rewrite or Worker edit is made.
+- The “المستجدات” carousel now includes persistent in-app cards for existing highest-priority (`urgent`/critical/«بالغ الأهمية») maintenance records or orders in open, in-progress/follow-up, or pending states. Each source item contributes at most one card; linked records are suppressed when their order is already represented. Cards remain until the source record becomes completed/closed or canceled, and tapping opens its specific Work Order or maintenance record. These are ordinary feed cards, not OS/push notifications.
+
+## Existing data flow found in v1.0.66
+
+- At startup, the Worker's one-time `maintenance_v1` migration imports the preexisting legacy `maintenanceLog` into `maintenance_work_orders` (assigning `source='legacy'`, a `legacy_key`, and medium priority). That migration maps complete→closed, follow-up→follow_up, progress→in_progress, and otherwise→open; the Worker's existing mapping does not specially recognize old `Pending` values.
+- Later direct maintenance writes and Work Order reads use separate data routes/tables. Separately, the Android v1.0.66 Work Order completion path creates a linked maintenance entry with `workOrderId`/`workOrderNo`, checks for an existing link before creating it, uses a stable completion operation ID, and leaves already-issued parts out of the linked record's ordinary `usedParts` so they are not deducted twice.
+- This update only normalizes UI labels and projects alerts from the records currently returned by the existing APIs. It does not change that server-side lineage or claim newly entered direct maintenance records automatically become Work Orders. Existing priorities are preserved; legacy-migrated orders currently receive medium priority from the Worker migration.
+
+Checks: the complete Node test suite passed (21/21), the v1.0.67 Android debug build succeeded, and the APK metadata was verified as versionCode 67 / versionName 1.0.67. No physical-phone or live Worker test is claimed.
+- Maintenance work-photo editing supports multiple gallery selections, repeated camera captures, multiple manually entered HTTP(S) image links, individual image removal, and saving all URLs in `imageUrls` while keeping the first `imageUrl` for older readers. Existing single-image records still fall back to their old `imageUrl`. The Worker stores the record object without stripping these fields, so it is unchanged.

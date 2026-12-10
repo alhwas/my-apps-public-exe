@@ -1,0 +1,13 @@
+const fs=require('fs'),assert=require('assert');
+const app=require('./_app_source.cjs')();
+assert.match(app,/private fun PumpPartsPicker|fun PumpPartsPicker/);
+assert.match(app,/put\("pumpParts",partsJson\)/);
+assert.match(app,/pumpPartTypes/); assert.match(app,/pumpPositions/);
+assert.match(app,/partDaysSince\(allLogs,pump,part,pos/);
+assert.match(app,/PumpPartsMonitoringSection\(/);
+assert.match(app,/item\(key="pump-life-monitor"\)/);
+assert.doesNotMatch(app,/PumpPartsLifeTable|replacementSelections|replacementMode/);
+assert.strictEqual((app.match(/partTypes=configPartTypes\(maintenanceConfig\)/g)||[]).length,2);
+assert.match(app,/details\.isNotBlank\(\)\|\|pumpPartSel\.isNotEmpty\(\)/);
+for(const k of ['valve_top','seat_top','piston','liner','seat_bottom','valve_bottom','left','center','right']) assert.ok(app.includes('"'+k+'"'),k);
+console.log('PASS existing maintenance grid retained; lifespan tracking remains separate after the maintenance log');

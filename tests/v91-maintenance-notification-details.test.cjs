@@ -1,0 +1,54 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const app=require('./_app_source.cjs')();
+const worker=fs.readFileSync(path.join(root,'deployment/inventory-worker-v1.0.114-crew-roles.js'),'utf8');
+const gradle=fs.readFileSync(path.join(root,'app/build.gradle.kts'),'utf8');
+test('notification-only update advances app to 1.0.93',()=>{assert.match(gradle,/versionCode\s*=\s*(?:9[3456789]|(?:10[0-9]|(?:11[0-9]|(?:12[0-9]|1[3-9][0-9]))))/);assert.match(gradle,/versionName\s*=\s*"1\.0\.(?:9[3456789]|(?:10[0-9]|(?:11[0-9]|(?:12[0-9]|1[3-9][0-9]))))"/)});
+test('Worker looks up real equipment type and emits completed event with real completion timestamp, without order identifiers',()=>{
+ assert.match(worker,/SELECT name,asset_type,site FROM maintenance_assets/);
+ assert.match(worker,/isMaintenanceCompleted\(x\.status\)&&!isMaintenanceCompleted\(before\.status\)/);
+ assert.match(worker,/const completionAt=completing\?/);
+ assert.match(worker,/maintenanceNotification\(env,after,"maintenance\.completed"(?:,\{title:x\.notify_title,crew:x\.notify_crew\})?\)/);
+ const start=worker.indexOf('async function maintenanceNotification');
+ const end=worker.indexOf('function lowStock',start);
+ const maker=worker.slice(start,end);
+ assert.match(maker,/\[title,assetType\?`نوع المعدة: \$\{assetType\}`:"","مكتمل",completionAt\?`التاريخ والوقت: \$\{completionAt\}`:""(?:,ownerLine,\.\.\.crewLines)?\]/);
+ assert.doesNotMatch(maker,/workOrderId|work_order_no|workOrderNo|assetCode/);
+ assert.match(maker,/data:\{type:eventType,title,summary,details,assetType,assetName,description,problemType,site,status,completionAt/);
+ assert.doesNotMatch(maker,/data:\{[^}]*workOrderId|data:\{[^}]*assetCode/);
+});
+test('Android renders completed notification with the exact requested fields and only completion time, never an order label or number',()=>{
+ assert.match(app,/putLong\("maintenanceCompletionAt",completionAt\)/);
+ assert.match(app,/Instant\.parse\(raw\)\.toEpochMilli\(\)/);
+ assert.match(app,/tr\("نوع المعدة: \$\{assetType\.trim\(\)\}","Equipment type: \$\{assetType\.trim\(\)\}"\)/);
+ assert.match(app,/add\(tr\("مكتمل","Completed"\)\)/);
+ assert.match(app,/add\("\$\{tr\("التاريخ والوقت","Date & time"\)\}: \$\{java\.text\.SimpleDateFormat/);
+ const receiver=app.slice(app.indexOf('class InventoryFirebaseMessagingService'),app.indexOf('class OfflineOutboxSyncWorker'));
+ const lines=app.slice(app.indexOf('private fun maintenanceNotificationLines'),app.indexOf('private fun maintenanceStatusText'));
+ const maintenanceStart=receiver.indexOf("if (notificationType.startsWith(\"maintenance.\"))");
+ const maintenanceEnd=receiver.indexOf("            return\n        }",maintenanceStart)+"            return\n        }".length;
+ const maintenanceBranch=receiver.slice(maintenanceStart,maintenanceEnd);
+ assert.doesNotMatch(maintenanceBranch,/data\["workOrderId"\]|putString\("workOrderId"/);
+ assert.doesNotMatch(lines,/أمر العمل|رقم الأمر|workOrder|work_order/);
+ assert.match(app,/expandedBody=details/);
+});
+test('SVG animation and tap-to-open maintenance behavior remain intact',()=>{
+ const dialog=app.slice(app.indexOf('private fun MaintenanceNotificationDialog'),app.indexOf('private fun NotificationDetailLine'));
+ assert.match(dialog,/rememberInfiniteTransition\(label="maintenance_svg_motion"\)/);
+ assert.match(dialog,/maintenance_wrench_angle/);
+ assert.match(dialog,/onClick=onOpenMaintenance/);
+ assert.match(app,/requestMaintenanceAlert\(intent\)/);
+});
+test('completed Worker payload contains the requested real fields and no internal order identifier',async()=>{
+ const start=worker.indexOf('async function maintenanceNotification');
+ const end=worker.indexOf('function lowStock',start);
+ const definition=worker.slice(start,end).trim();
+ const build=new Function('cleanName','nowIso',`return (${definition})`)(value=>String(value??'').trim(),()=> '2026-11-27T12:00:00.000Z');
+ const env={DB:{prepare(sql){assert.match(sql,/SELECT name,asset_type,site FROM maintenance_assets/);return{bind(){return{first:async()=>({name:'مضخة البئر',asset_type:'مضخة طين',site:'الموقع أ'})}}}}}};
+ const result=await build(env,{id:4281,asset_id:7,asset_code:'MNT-SECRET',status:'closed',completed_at:'2026-11-27T10:35:00.000Z',description:'صيانة المضخة'},'maintenance.completed');
+ assert.equal(result.title,'تم عمل صيانة');
+ assert.equal(result.data.status,'completed');
+ assert.equal(result.data.completionAt,'2026-11-27T10:35:00.000Z');
+ assert.deepEqual(result.data.details.split(String.fromCharCode(10)),['تم عمل صيانة','نوع المعدة: مضخة طين','مكتمل','التاريخ والوقت: 2026-11-27T10:35:00.000Z']);
+ assert.doesNotMatch(JSON.stringify(result.data),/MNT-SECRET|4281|workOrderId|رقم الأمر|أمر صيانة/);
+});

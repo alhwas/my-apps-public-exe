@@ -1,0 +1,16 @@
+const fs = require('fs');
+const assert = require('assert');
+const app = require('./_app_source.cjs')();
+const gradle = fs.readFileSync('app/build.gradle.kts', 'utf8');
+const start = app.indexOf('suspend fun saveInventoryDraft()');
+const end = app.indexOf('LaunchedEffect(inventoryEditActivity', start);
+assert.ok(start >= 0 && end > start, 'quantity save function exists');
+const save = app.slice(start, end);
+assert.match(save, /queueOfflineOperation\("movement"/);
+assert.match(save, /pendingMovementOperationIds\[id\] \?: UUID\.randomUUID/);
+assert.match(save, /pendingMovementEventAt\[id\] \?: Instant\.now/);
+assert.match(save, /scope\.launch \{ syncOutboxAndConfirm\(\) \}/);
+assert.doesNotMatch(save, /Api\.request\("\/inventory\/movement"/);
+assert.match(gradle, /versionCode = (?:69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86)/);
+assert.match(gradle, /versionName = "1\.0\.(?:69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86)"/);
+console.log('PASS quantity edits persist to the outbox before upload');
