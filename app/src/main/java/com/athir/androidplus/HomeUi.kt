@@ -140,6 +140,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.toArgb
@@ -220,6 +228,58 @@ import java.util.Locale
                 Text(if (english) "Your existing service and accounts remain in use" else "يستخدم التطبيق حساباتك وخدمتك الحالية دون تغيير الخادم", fontSize=11.sp, color=Color.White.copy(alpha=.45f), textAlign=TextAlign.Center, modifier=Modifier.padding(top=18.dp))
             }
         }
+    }
+}
+
+/* 1.0.176/W: حدّ لعرض محتوى الشاشات الكبيرة في ويندوز فلا تمتدّ البطاقات والقوائم على الشاشة كلّها. */
+internal val WindowsContentMaxWidth = 1180.dp
+internal fun Modifier.windowsContentMaxWidth(): Modifier = this.widthIn(max = WindowsContentMaxWidth).fillMaxWidth()
+
+/*
+ * 1.0.176/W: في ويندوز لا تنال منطقة التمرير التركيز وحدها.
+ * نلتقط الأسهم وPageUp/PageDown من سلسلة التمرير نفسها (بعد أن تكون الشاشة أو عنصر داخلها مركّزة)
+ * ونتحرّك بمقدار خطوة لصق، مع إبقاء بقية مفاتيح التركيز كما هي.
+ */
+internal fun Modifier.windowsKeyScroll(scroll: (Float) -> Unit): Modifier = this.onPreviewKeyEvent { event ->
+    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+    val delta = when(event.key) {
+        Key.DirectionDown -> 260f
+        Key.DirectionUp -> -260f
+        Key.PageDown -> 760f
+        Key.PageUp -> -760f
+        else -> return@onPreviewKeyEvent false
+    }
+    scroll(delta); true
+}
+
+/*
+ * 1.0.176/W: تمرير لين بالكيبورد داخل النوافذ — الأسهم وPageUp/PageDown وHome/End
+ * بتحريك متحرك (animateScrollBy) بدل القفز الفوري، فتكون الاستجابة سلسة وسريعة.
+ * يُلتقط في مرحلة onPreview قبل الحقول النصية، فلا تبتلع الحقول مفاتيح التمرير.
+ */
+internal fun Modifier.windowsSmoothScroll(scrollState: ScrollState, scope: CoroutineScope): Modifier = this.onPreviewKeyEvent { event ->
+    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+    when (event.key) {
+        Key.DirectionDown -> { scope.launch { scrollState.animateScrollBy(260f) }; true }
+        Key.DirectionUp -> { scope.launch { scrollState.animateScrollBy(-260f) }; true }
+        Key.PageDown -> { scope.launch { scrollState.animateScrollBy(760f) }; true }
+        Key.PageUp -> { scope.launch { scrollState.animateScrollBy(-760f) }; true }
+        Key.MoveHome -> { scope.launch { scrollState.animateScrollTo(0) }; true }
+        Key.MoveEnd -> { scope.launch { scrollState.animateScrollTo(scrollState.maxValue) }; true }
+        else -> false
+    }
+}
+
+internal fun Modifier.windowsSmoothListScroll(listState: LazyListState, scope: CoroutineScope): Modifier = this.onPreviewKeyEvent { event ->
+    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+    when (event.key) {
+        Key.DirectionDown -> { scope.launch { listState.animateScrollBy(260f) }; true }
+        Key.DirectionUp -> { scope.launch { listState.animateScrollBy(-260f) }; true }
+        Key.PageDown -> { scope.launch { listState.animateScrollBy(760f) }; true }
+        Key.PageUp -> { scope.launch { listState.animateScrollBy(-760f) }; true }
+        Key.MoveHome -> { scope.launch { listState.animateScrollToItem(0) }; true }
+        Key.MoveEnd -> { scope.launch { listState.animateScrollToItem(Int.MAX_VALUE) }; true }
+        else -> false
     }
 }
 
@@ -668,6 +728,7 @@ internal fun announcementSummaryImage(title:String,badge:String,body:String,hero
             }catch(_:Exception){withContext(Dispatchers.Main){busy=false;Toast.makeText(ctx,text("تعذر إنشاء الصورة","Could not create image"),Toast.LENGTH_SHORT).show()}}
         }
     }
+    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};LaunchedEffect(Unit){dlgScrollFocus.requestFocus()}
     Dialog(onDismissRequest=onDismiss,properties=DialogProperties(usePlatformDefaultWidth=false)){DialogNoticeHost();
         PatternColumn(Modifier.fillMaxSize()){
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart=24.dp,bottomEnd=24.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF123E7A),Color(0xFF1769AA),Color(0xFF1A8DA8)))).padding(horizontal=14.dp,vertical=11.dp),verticalAlignment=Alignment.CenterVertically){
@@ -675,7 +736,7 @@ internal fun announcementSummaryImage(title:String,badge:String,body:String,hero
                 Column(Modifier.weight(1f)){Text(subtypeLabel,fontWeight=FontWeight.ExtraBold,fontSize=18.sp,color=Color.White);Text(title,fontSize=11.sp,color=Color.White.copy(alpha=.86f),maxLines=1,overflow=TextOverflow.Ellipsis)}
                 if(announcementIsNew(item))Box(Modifier.clip(CircleShape).background(Color(0xFFFF8A3D)).padding(horizontal=10.dp,vertical=5.dp)){Text(text("جديد","NEW"),fontSize=10.sp,fontWeight=FontWeight.Bold,color=Color.White)}
             }
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=14.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+            Column(Modifier.weight(1f).fillMaxWidth().focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, scope).verticalScroll(dlgScrollState).padding(horizontal=14.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha=.97f)).border(1.dp,Color(0xFF94A3B8).copy(alpha=.22f),RoundedCornerShape(20.dp)).padding(horizontal=16.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                     Text(title,fontSize=20.sp,fontWeight=FontWeight.ExtraBold,color=Color(0xFF163A63))
                     Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){

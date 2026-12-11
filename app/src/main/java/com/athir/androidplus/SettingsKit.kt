@@ -3,6 +3,9 @@ package com.athir.androidplus
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -66,6 +69,10 @@ import androidx.compose.ui.window.DialogProperties
 }
 
 @Composable internal fun SettingsPopup(icon: ImageVector, accent: Color, title: String, subtitle: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val dlgScrollState = rememberScrollState()
+    val dlgScrollFocus = remember { FocusRequester() }
+    val dlgScrollScope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { dlgScrollFocus.requestFocus() }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.padding(horizontal = 20.dp).widthIn(max = 520.dp).fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = dialogSurface(), shadowElevation = 12.dp) {
             Column {
@@ -85,7 +92,7 @@ import androidx.compose.ui.window.DialogProperties
                     }
                 }
                 DialogNoticeHost();
-                Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+                Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, dlgScrollScope).verticalScroll(dlgScrollState).padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp), horizontalArrangement = Arrangement.End) {
                     Button(onClick = onDismiss, shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = accent)) { Text(tr("تم", "Done"), fontWeight = FontWeight.Bold) }
                 }
