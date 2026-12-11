@@ -72,7 +72,7 @@ import androidx.compose.ui.window.DialogProperties
     val dlgScrollState = rememberScrollState()
     val dlgScrollFocus = remember { FocusRequester() }
     val dlgScrollScope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { dlgScrollFocus.requestFocus() }
+    LaunchedEffect(Unit) { safeRequestScrollFocus(dlgScrollFocus) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.padding(horizontal = 20.dp).widthIn(max = 520.dp).fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = dialogSurface(), shadowElevation = 12.dp) {
             Column {

@@ -56,7 +56,7 @@ internal val OrderProblemChips = listOf(
     val dlgScrollState = rememberScrollState()
     val dlgScrollFocus = remember { FocusRequester() }
     val dlgScrollScope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { dlgScrollFocus.requestFocus() }
+    LaunchedEffect(Unit) { safeRequestScrollFocus(dlgScrollFocus) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.padding(horizontal = 14.dp, vertical = 24.dp).widthIn(max = 560.dp).fillMaxWidth().heightIn(max = 760.dp), shape = RoundedCornerShape(24.dp), color = dialogSurface(), shadowElevation = 12.dp) {
             Column(Modifier.fillMaxWidth().heightIn(max = 760.dp)) {

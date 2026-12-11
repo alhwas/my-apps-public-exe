@@ -733,7 +733,7 @@ internal fun applyHandoverLocally(source:JSONObject,action:String,body:JSONObjec
     val report=items.isEmpty() && works.isNotEmpty()
     val photos=handoverPhotos(h,"photosBefore")
     val urgent=h.optString("priority")=="urgent"
-    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){dlgScrollFocus.requestFocus()}
+    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(dlgScrollFocus)}
     Dialog(onDismissRequest=onLater,properties=DialogProperties(usePlatformDefaultWidth=false)){DialogNoticeHost();
         Column(Modifier.fillMaxWidth(.92f).widthIn(max=460.dp).clip(RoundedCornerShape(28.dp)).background(dialogSurface())){
             Box(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(TealDeep,TealMid,Color(0xFF31A88D)))).padding(horizontal=18.dp,vertical=18.dp)){
@@ -838,7 +838,7 @@ internal fun applyHandoverLocally(source:JSONObject,action:String,body:JSONObjec
     // الحذف للمُسلِّم أو المشرف فقط، والمستلم لا يملكه.
     val canDelete=isSender || session.admin
     var confirmDelete by remember { mutableStateOf(false) }
-    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){dlgScrollFocus.requestFocus()}
+    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(dlgScrollFocus)}
     Dialog(onDismissRequest=onDismiss,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false)){DialogNoticeHost();
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()){
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart=24.dp,bottomEnd=24.dp)).background(Brush.horizontalGradient(listOf(TealDeep,TealMid,Color(0xFF31A88D))))){
@@ -1130,7 +1130,7 @@ internal fun shiftOpenOrders(orders:List<WorkOrder>, username:String):List<WorkO
     val sortedWorks=works.sortedBy{ it.optString("time") }
     val canSubmit=receiver.isNotBlank() && (works.isNotEmpty() || tasks.isNotEmpty() || newWork.isNotBlank() || newTask.isNotBlank() || title.isNotBlank() || attached.isNotEmpty())
     val rtl=LocalLayoutDirection.current==LayoutDirection.Rtl
-    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){dlgScrollFocus.requestFocus()}
+    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(dlgScrollFocus)}
     Dialog(onDismissRequest=onDismiss,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false)){DialogNoticeHost();
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()){
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart=24.dp,bottomEnd=24.dp)).background(Brush.horizontalGradient(listOf(TealDeep,TealMid,Color(0xFF31A88D)))).statusBarsPadding()){

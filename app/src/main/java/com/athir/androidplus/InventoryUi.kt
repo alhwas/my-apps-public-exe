@@ -251,7 +251,10 @@ import java.util.Locale
     var toolsMenu by remember { mutableStateOf(false) }
     var searchOpen by rememberSaveable { mutableStateOf(search.isNotBlank()) }
     val searchFocusRequester=remember { FocusRequester() }
-    LaunchedEffect(searchOpen, editingItemId) { if(searchOpen && editingItemId == null) searchFocusRequester.requestFocus() }
+    val windowsListFocusRequester=remember { FocusRequester() }
+    val windowsScrollScope=rememberCoroutineScope()
+    LaunchedEffect(searchOpen, editingItemId) { if(searchOpen && editingItemId == null) safeRequestScrollFocus(searchFocusRequester) }
+    LaunchedEffect(Unit) { safeRequestScrollFocus(windowsListFocusRequester) }
     LaunchedEffect(search) { if(search.isNotBlank()) searchOpen=true }
     // System Back first closes the active search/filter and returns to the Inventory root.
     // A second Back is then handled by the activity and leaves the module for integrated Home.
@@ -587,7 +590,7 @@ internal fun InventoryInsightsScreen(items:List<Item>,logs:List<MaintenanceEntry
 @Composable internal fun ItemDialog(session:Session,item:Item?,text:(String,String)->String,barcodeValue:String,onBarcodeChange:(String)->Unit,onScanBarcode:()->Unit,onDismiss:()->Unit,onQueueNext:(JSONObject)->Unit,onSave:(JSONObject)->Unit){
     val ctx=LocalContext.current
     val scope=rememberCoroutineScope()
-    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dialogScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){dlgScrollFocus.requestFocus()}
+    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dialogScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(dlgScrollFocus)}
     var ar by remember{mutableStateOf(item?.ar?:"")};var en by remember{mutableStateOf(item?.en?:"")};var qty by remember{mutableStateOf((item?.qty?:0).toString())};var min by remember{mutableStateOf((item?.min?:0).toString())};var image by remember{mutableStateOf(item?.image?:"")}
     var uploadBusy by remember { mutableStateOf(false) }
     var uploadStatus by remember { mutableStateOf("") }
@@ -643,7 +646,7 @@ internal fun InventoryInsightsScreen(items:List<Item>,logs:List<MaintenanceEntry
 
 @Composable internal fun MovementDialog(records:List<JSONObject>,text:(String,String)->String,titles:Map<String,String> = emptyMap(),onDismiss:()->Unit) {
     val sorted=remember(records){records.sortedByDescending{it.optString("created_at",it.optString("timestamp"))}}
-    val moveListState=rememberLazyListState();val moveListFocus=remember{FocusRequester()};val moveListScope=rememberCoroutineScope();LaunchedEffect(Unit){moveListFocus.requestFocus()}
+    val moveListState=rememberLazyListState();val moveListFocus=remember{FocusRequester()};val moveListScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(moveListFocus)}
     Dialog(onDismissRequest=onDismiss,properties=DialogProperties(usePlatformDefaultWidth=false)) {DialogNoticeHost();
         Surface(Modifier.fillMaxWidth(.94f).heightIn(max=700.dp),shape=RoundedCornerShape(28.dp),color=MaterialTheme.colorScheme.surface,shadowElevation=10.dp) {
             Column(Modifier.padding(17.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
