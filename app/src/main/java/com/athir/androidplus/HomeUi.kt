@@ -235,22 +235,6 @@ import java.util.Locale
 internal val WindowsContentMaxWidth = 1180.dp
 internal fun Modifier.windowsContentMaxWidth(): Modifier = this.widthIn(max = WindowsContentMaxWidth).fillMaxWidth()
 
-/*
- * 1.0.176/W: في ويندوز لا تنال منطقة التمرير التركيز وحدها.
- * نلتقط الأسهم وPageUp/PageDown من سلسلة التمرير نفسها (بعد أن تكون الشاشة أو عنصر داخلها مركّزة)
- * ونتحرّك بمقدار خطوة لصق، مع إبقاء بقية مفاتيح التركيز كما هي.
- */
-internal fun Modifier.windowsKeyScroll(scroll: (Float) -> Unit): Modifier = this.onPreviewKeyEvent { event ->
-    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-    val delta = when(event.key) {
-        Key.DirectionDown -> 260f
-        Key.DirectionUp -> -260f
-        Key.PageDown -> 760f
-        Key.PageUp -> -760f
-        else -> return@onPreviewKeyEvent false
-    }
-    scroll(delta); true
-}
 
 /*
  * 1.0.176/W: تمرير لين بالكيبورد داخل النوافذ — الأسهم وPageUp/PageDown وHome/End
@@ -316,7 +300,7 @@ internal fun Modifier.windowsSmoothListScroll(listState: LazyListState, scope: C
     Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(sectionAccent("home")))
         Box(Modifier.weight(1f).fillMaxWidth().clipToBounds(), contentAlignment=Alignment.TopCenter) {
-            Column(Modifier.windowsContentMaxWidth().fillMaxHeight().focusRequester(homeScrollFocus).focusable().windowsKeyScroll { delta -> if(!accountMenu) homeScrollScope.launch { homeScrollState.scrollBy(delta) } }.verticalScroll(homeScrollState).navigationBarsPadding().padding(horizontal=16.dp,vertical=12.dp), horizontalAlignment=Alignment.CenterHorizontally) {
+            Column(Modifier.windowsContentMaxWidth().fillMaxHeight().focusRequester(homeScrollFocus).focusable().windowsSmoothScroll(homeScrollState, homeScrollScope).verticalScroll(homeScrollState).navigationBarsPadding().padding(horizontal=16.dp,vertical=12.dp), horizontalAlignment=Alignment.CenterHorizontally) {
                 RiseIn(entered, 0) {
                     Row(Modifier.fillMaxWidth().shadow(12.dp,pillShape,ambientColor=Navy.copy(alpha=.08f),spotColor=Navy.copy(alpha=.14f)).clip(pillShape).background(if (dark) DarkSurface.copy(alpha=.96f) else Color.White.copy(alpha=.96f)).border(1.dp,Color(0xFF94A3B8).copy(alpha=.18f),pillShape).padding(horizontal=12.dp,vertical=6.dp), verticalAlignment=Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) {
@@ -535,7 +519,6 @@ internal fun announcementIsNew(item:org.json.JSONObject):Boolean{
 }
 
 
-
 @Composable internal fun LocalCacheTimestamp(value:Long,text:(String,String)->String) {
     if (value > 0L) {
         val formatted = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(value))
@@ -559,7 +542,6 @@ internal fun announcementIsNew(item:org.json.JSONObject):Boolean{
         }
     }
 }
-
 
 
 internal fun announcementSaveToDownloads(ctx:Context,bytes:ByteArray,fileName:String,mime:String):String?{

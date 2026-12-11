@@ -1,4 +1,9 @@
 package com.athir.androidplus
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -63,7 +68,7 @@ internal fun controlRelTime(iso: String, text: (String, String) -> String): Stri
 @Composable internal fun ControlCenterScreen(session: Session, text: (String, String) -> String, installedVersion: String,
                                              onChecks: () -> Unit, onWorkOrders: () -> Unit, onHandovers: () -> Unit, onLowStock: () -> Unit, onErrorLog: () -> Unit,
                                              onAccounts: () -> Unit, onChecklistTemplates: () -> Unit, onMaintenanceSettings: () -> Unit, onAnnouncements: () -> Unit,
-                                             onBackup: () -> Unit, onHandoverTrash: () -> Unit) {
+                                             onBackup: () -> Unit, onHandoverTrash: () -> Unit, onBack: () -> Unit = {}) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember { ctx.getSharedPreferences("androidplus_data_cache", android.content.Context.MODE_PRIVATE) }
@@ -89,13 +94,14 @@ internal fun controlRelTime(iso: String, text: (String, String) -> String): Stri
 
     Box(Modifier.fillMaxSize()) {
         DiamondPatternBackground(dark = isDarkUi(), modifier = Modifier.matchParentSize())
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        val ccScrollState=rememberScrollState();val ccScrollFocus=remember{FocusRequester()};val ccScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(ccScrollFocus)};Column(Modifier.fillMaxSize().focusRequester(ccScrollFocus).focusable().windowsSmoothScroll(ccScrollState,ccScrollScope).verticalScroll(ccScrollState).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val headerShape = RoundedCornerShape(20.dp)
             Row(Modifier.fillMaxWidth().shadow(7.dp, headerShape, ambientColor = ControlAccent.copy(alpha = .2f), spotColor = ControlAccent.copy(alpha = .3f)).clip(headerShape)
                 .background(Brush.linearGradient(listOf(Color(0xFF4C1D95), ControlAccent))).border(1.dp, Color.White.copy(alpha = .3f), headerShape)) {
                 Box(Modifier.fillMaxWidth()) {
                     DetailHeaderDecor(Modifier.matchParentSize())
                     Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onBack) { Icon(if (LocalLayoutDirection.current == LayoutDirection.Rtl) SvgIcons.ChevronRight else SvgIcons.ChevronLeft, text("رجوع", "Back"), tint = Color.White) }
                         Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = .2f)), contentAlignment = Alignment.Center) { Icon(SvgIcons.Shield, null, tint = Color.White) }
                         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                             Text(text("مركز التحكم", "Control center"), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)

@@ -1,4 +1,5 @@
 package com.athir.androidplus
+import androidx.compose.foundation.focusable
 
 import android.Manifest
 import android.content.Context
@@ -625,7 +626,7 @@ internal fun maintenanceSectionColor(tab:Int):Color = when(tab){0->SectionRecord
                         if(dateFilter.isNotBlank())AssistChip(onClick={onDateFilter("")},label={Text(dateFilter,fontSize=10.sp)},leadingIcon={Icon(Icons.Default.Close,null,modifier=Modifier.size(14.dp))},modifier=Modifier.height(29.dp))
                         else if(logQuery.isNotBlank())Text(text("بحث مفعّل","Search active"),fontSize=10.sp,color=TealPrimary)
                     }
-                    LazyColumn(state=listState,modifier=Modifier.weight(1f).windowsContentMaxWidth().focusRequester(maintenanceScrollFocus).focusable().windowsKeyScroll { delta -> if(!showSearchDialog && !showDatePicker && !statusMenu) listScope.launch { listState.scrollBy(delta) } },contentPadding=PaddingValues(horizontal=12.dp,vertical=7.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+                    LazyColumn(state=listState,modifier=Modifier.weight(1f).windowsContentMaxWidth().focusRequester(maintenanceScrollFocus).focusable().windowsSmoothListScroll(listState, listScope),contentPadding=PaddingValues(horizontal=12.dp,vertical=7.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
                         if(visibleLogs.isEmpty()) item(key="maintenance-empty"){EmptyState(text("لا توجد سجلات مطابقة","No matching maintenance records"))}
                         items(visibleLogs,key={"maintenance-${it.raw.optString("id",it.date+it.person+it.title)}"}){e->
                             val statusColor=when(maintenanceStatusGroup(e.status)){"completed"->Success;"pending"->Warning;"in_progress"->Cyan;else->Blue}
@@ -640,7 +641,7 @@ internal fun maintenanceSectionColor(tab:Int):Color = when(tab){0->SectionRecord
             2 -> AssetsTab(assets,orders,logs,text,isAdmin,onOrder,onUpdateAsset,onArchiveAsset,onRestoreAsset)
             3 -> MaintenanceReports(summary,orders,logs,config,text,onShare,onExportCsv,reporter=username)
             4 -> MaintenanceInsights(logs,orders,text){picked->onDateFilter(picked);onTabChange(0)}
-            5 -> LazyColumn(state=partLifeScrollState,modifier=Modifier.windowsContentMaxWidth().focusRequester(partLifeScrollFocus).focusable().windowsKeyScroll { delta -> listScope.launch { partLifeScrollState.scrollBy(delta) } },contentPadding=PaddingValues(horizontal=12.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+            5 -> LazyColumn(state=partLifeScrollState,modifier=Modifier.windowsContentMaxWidth().focusRequester(partLifeScrollFocus).focusable().windowsSmoothListScroll(partLifeScrollState, listScope),contentPadding=PaddingValues(horizontal=12.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
                 item(key="pump-life-upcoming") { PartLifeUpcomingSection(config,logs,text) }
                 item(key="pump-life-monitor") {
                     PumpPartsMonitoringSection(
@@ -767,7 +768,7 @@ internal fun buildAssetStats(a:JSONObject,orders:List<WorkOrder>,logs:List<Maint
         OutlinedTextField(query,{query=it},Modifier.windowsContentMaxWidth().onFocusChanged { workSearchFocused = it.isFocused }.padding(horizontal=12.dp,vertical=2.dp),singleLine=true,shape=RoundedCornerShape(14.dp),placeholder={Text(text("بحث برقم الأمر أو الوصف أو الأصل","Search number, description or asset"),fontSize=12.sp)},leadingIcon={Icon(SvgIcons.Search,null,modifier=Modifier.size(19.dp))},trailingIcon={if(query.isNotBlank())IconButton(onClick={query=""}){Icon(Icons.Default.Close,contentDescription=text("مسح","Clear"))}})
         if(orders.isNotEmpty()) Text(text("${visible.size} من ${orders.size} أمر","${visible.size} of ${orders.size} orders"),fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(horizontal=14.dp,vertical=3.dp))
         if(visible.isEmpty()) Box(Modifier.weight(1f)){EmptyState(if(orders.isEmpty())text("لا توجد أوامر عمل بعد؛ ابدأ بإنشاء أول أمر","No work orders yet - create the first one") else text("لا توجد أوامر مطابقة","No matching work orders"))}
-        else LazyColumn(state=workScrollState,modifier=Modifier.weight(1f).windowsContentMaxWidth().focusRequester(workScrollFocus).focusable().windowsKeyScroll { delta -> if(!workSearchFocused) workScrollScope.launch { workScrollState.scrollBy(delta) } },contentPadding=PaddingValues(horizontal=12.dp,vertical=6.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+        else LazyColumn(state=workScrollState,modifier=Modifier.weight(1f).windowsContentMaxWidth().focusRequester(workScrollFocus).focusable().windowsSmoothListScroll(workScrollState, workScrollScope),contentPadding=PaddingValues(horizontal=12.dp,vertical=6.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
             // 1.0.108: مفتاح ثابت لكل أمر (تمرير أنعم)، فقط إن كانت المفاتيح فريدة حتى لا يتعطل العرض
             val orderKeysUnique=visible.map{it.id}.toSet().size==visible.size
             val orderKey:((WorkOrder)->Any)? = if(orderKeysUnique) ({ o -> "wo-${o.id}" }) else null
@@ -909,6 +910,7 @@ internal fun selectablePumpOptions(options:List<Pair<String,String>>,assets:List
     var showArchived by rememberSaveable{mutableStateOf(false)}
     var editing by remember{mutableStateOf<JSONObject?>(null)}
     var archiving by remember{mutableStateOf<Pair<JSONObject,Int>?>(null)}
+    val assetsListState=rememberLazyListState();val assetsScrollFocus=remember{FocusRequester()};val assetsScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(assetsScrollFocus)}
     val rows=remember(assets,orders,logs){assets.map{it to buildAssetStats(it,orders,logs)}.sortedByDescending{it.second.open}.sortedBy{isArchivedAsset(it.first)}}
     val activeRows=rows.filterNot{isArchivedAsset(it.first)}
     val archivedCount=rows.size-activeRows.size
@@ -928,7 +930,7 @@ internal fun selectablePumpOptions(options:List<Pair<String,String>>,assets:List
             }
         }
         if(visible.isEmpty()) Box(Modifier.weight(1f)){EmptyState(if(rows.isEmpty())text("لا توجد أصول بعد؛ أضف أول معدة لتربطها بأوامر العمل","No assets yet - add the first equipment to link work orders") else text("لا توجد أصول مطابقة","No matching assets"))}
-        else LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(horizontal=12.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+        else LazyColumn(state=assetsListState,modifier=Modifier.weight(1f).focusRequester(assetsScrollFocus).focusable().windowsSmoothListScroll(assetsListState,assetsScrollScope),contentPadding=PaddingValues(horizontal=12.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
             val assetKeysUnique=visible.map{it.first.optLong("id")}.toSet().size==visible.size
             val assetKey:((Pair<JSONObject,AssetStats>)->Any)? = if(assetKeysUnique) ({ p -> "asset-${p.first.optLong("id")}" }) else null
             items(visible,key=assetKey,contentType={"asset"}){(a,st)->AssetCard(a,st,text){selectedId=a.optLong("id")}}
@@ -1041,8 +1043,9 @@ internal fun MaintenanceInsights(
         .entries.sortedByDescending { entry -> entry.value.count { it.status.equals("Completed", true) } }
     var selectedEmployee by remember { mutableStateOf<String?>(null) }
     var employeePhotoPreview by remember { mutableStateOf<String?>(null) }
+    val perfListState=rememberLazyListState();val perfScrollFocus=remember{FocusRequester()};val perfScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(perfScrollFocus)}
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(state=perfListState,modifier=Modifier.fillMaxSize().focusRequester(perfScrollFocus).focusable().windowsSmoothListScroll(perfListState,perfScrollScope), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){MaintenanceCardHeaderIcon(SvgIcons.Chart,Blue,44.dp);Text(text("لوحة الأداء", "Performance dashboard"), fontSize = 21.sp, fontWeight = FontWeight.Bold)}
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
@@ -1268,6 +1271,7 @@ internal fun MaintenanceCalendarCard(
     var rig by remember(config){mutableStateOf(config.optString("rigName"))}
     var location by remember(config){mutableStateOf(config.optString("siteLocation"))}
     var rotationAnchorText by remember(config){mutableStateOf(config.optString("rotationAnchor"))}
+    val cfgScrollState=rememberScrollState();val cfgScrollFocus=remember{FocusRequester()};val cfgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(cfgScrollFocus)}
     // 1.0.114: نفس نمط سلة المحذوفات — خلفية التطبيق المزخرفة، ورأس متدرّج.
     Box(Modifier.fillMaxSize()) {
         DiamondPatternBackground(dark=isDarkUi(),modifier=Modifier.matchParentSize())
@@ -1282,7 +1286,7 @@ internal fun MaintenanceCalendarCard(
                     IconButton(onClick=onDismiss){Icon(Icons.Default.Close,contentDescription=text("رجوع","Back"),tint=Color.White)}
                     Button(onClick={val anchorOk=rotationAnchorText.isBlank()||runCatching{java.time.LocalDate.parse(rotationAnchorText.trim()).dayOfWeek==java.time.DayOfWeek.SUNDAY}.getOrDefault(false);if(!anchorOk){selectedSettings="rotation";return@Button};val updated=JSONObject(config.toString()).put("rotationAnchor",rotationAnchorText.trim()).put("rigName",rig.trim()).put("siteLocation",location.trim()).put("availableWorkTypes",optionsFromRowsBi(types,typeArray)).put("availablePumps",optionsFromRowsBi(pumps,pumpArray)).put("pumpPartTypes",optionsFromRowsBi(partRows,partArray)).put("pumpPositions",optionsFromRowsBi(posRows,posArray)).put("crewRoles",optionsFromRowsBi(crewRows.filter{it.ar.isNotBlank()},crewArray)).put("partAlertDays",(alertDays.toIntOrNull()?:configPartAlertDays(config)).coerceIn(1,3650)).put("pumpPartLifespanHours",partLifespanHours);onSave(updated)},shape=RoundedCornerShape(13.dp),colors=ButtonDefaults.buttonColors(containerColor=Color.White,contentColor=TealDeep),contentPadding=PaddingValues(horizontal=12.dp,vertical=8.dp)){Icon(Icons.Default.Save,null,modifier=Modifier.size(17.dp));Spacer(Modifier.width(5.dp));Text(text("حفظ","Save"),fontSize=12.sp,fontWeight=FontWeight.Bold)}
                 }
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f).fillMaxWidth().focusRequester(cfgScrollFocus).focusable().windowsSmoothScroll(cfgScrollState,cfgScrollScope).verticalScroll(cfgScrollState),verticalArrangement=Arrangement.spacedBy(10.dp)) {
                 Text(text("اضغط على أي قسم لفتح إعداداته. الحفظ متاح دائمًا من الأعلى وتُطبّق التغييرات على جميع المستخدمين.","Tap a section to open it. Save is always available above; changes apply to every user."),fontSize=11.sp,lineHeight=16.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 listOf("site","rotation","types","crew","parts","positions","equipment").forEach { key ->
                     val sectionSubtitle=when(key){

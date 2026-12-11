@@ -1,4 +1,5 @@
 package com.athir.androidplus
+import androidx.compose.foundation.focusable
 
 import android.Manifest
 import android.content.Context
@@ -323,7 +324,7 @@ import java.util.Locale
         else if(filtered.isEmpty()) EmptyState(text("لا توجد أصناف مطابقة للبحث","No items match this search"))
         val scrollingProbe = remember(listState){ { listState.isScrollInProgress } }
         CompositionLocalProvider(LocalListScrolling provides scrollingProbe) {
-        LazyColumn(state=listState,modifier=Modifier.weight(1f).windowsContentMaxWidth().focusRequester(windowsListFocusRequester).focusable().windowsKeyScroll { delta -> if(!searchOpen && editingItemId == null && !keypadOpen) windowsScrollScope.launch { listState.scrollBy(delta) } }.padding(horizontal=9.dp),contentPadding=PaddingValues(top=1.dp,bottom=7.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+        LazyColumn(state=listState,modifier=Modifier.weight(1f).windowsContentMaxWidth().focusRequester(windowsListFocusRequester).focusable().windowsSmoothListScroll(listState, windowsScrollScope).padding(horizontal=9.dp),contentPadding=PaddingValues(top=1.dp,bottom=7.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
             item { InventoryCategoryHeader(text("أحمر · نافد أو شبه نافد","RED · EMPTY / CRITICAL"),red.size,Color(0xFFEF4444)) }
             items(red,key={"inventory-${it.id}"},contentType={"inventory-row"}) { item -> FeedCardEnter("inventory-${item.id}"){InventoryItemRow(item,sortPins[item.id],editingItemId,quantityText,true,saveBusy,text,onImage,onEdit,onMove,onStartQuantityEdit,onOpenQuantityKeypad,onDelete)} }
             item { InventoryCategoryHeader(text("أصفر · كمية محدودة","YELLOW · LOW"),yellow.size,Color(0xFFF59E0B)) }
@@ -469,10 +470,11 @@ internal fun InventoryInsightsScreen(items:List<Item>,logs:List<MaintenanceEntry
     val jobs=rows.map{it.employee+"|"+it.timestamp}.distinct().size
     val periodLabel=when(period){"week"->text("آخر 7 أيام","Last 7 days");"month"->text("هذا الشهر","This month");else->text("كل البيانات","All time")}
     val dateFmt=java.time.format.DateTimeFormatter.ofPattern("yyyy/MM/dd",if(english) java.util.Locale.US else java.util.Locale("ar"))
+    val insightsListState=rememberLazyListState();val insightsScrollFocus=remember{FocusRequester()};val insightsScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(insightsScrollFocus)}
     Column(Modifier.fillMaxSize()) {
         Card(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=8.dp),shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=BlueDeep)) {
             Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF9A5B16),Color(0xFFB97722),Color(0xFFE5A64A)))).padding(start=8.dp,end=10.dp,top=11.dp,bottom=11.dp),verticalAlignment=Alignment.CenterVertically) {
-                IconButton(onClick=onBack){Icon(Icons.Default.ArrowBack,null,tint=Color.White)}
+                IconButton(onClick=onBack){Icon(if(english)Icons.Default.ArrowBack else Icons.Default.ArrowForward,text("رجوع","Back"),tint=Color.White)}
                 Column(Modifier.weight(1f)) { Text(text("تحليل استخدام المخزون","Inventory usage analysis"),fontWeight=FontWeight.ExtraBold,fontSize=18.sp,color=Color.White);Text(text("استهلاك القطع المسجل في الصيانة","Part usage recorded in maintenance"),fontSize=12.sp,color=Color.White.copy(alpha=.9f),modifier=Modifier.padding(top=2.dp)) }
                 if(Access.rules.permExport) IconButton(onClick={onShare(text("تقرير استخدام المخزون: $total قطعة، ${itemsByQty.size} أصناف، ${people.size} موظفين.","Inventory usage: $total pieces, ${itemsByQty.size} items, ${people.size} employees."))}){Icon(SvgIcons.Share,null,tint=Color.White)}
             }
@@ -485,7 +487,7 @@ internal fun InventoryInsightsScreen(items:List<Item>,logs:List<MaintenanceEntry
                 }
             }
         }
-        LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(horizontal=14.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(11.dp)) {
+        LazyColumn(state=insightsListState,modifier=Modifier.weight(1f).focusRequester(insightsScrollFocus).focusable().windowsSmoothListScroll(insightsListState,insightsScrollScope),contentPadding=PaddingValues(horizontal=14.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(11.dp)) {
             item {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.58f)).padding(horizontal=12.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically) {
                     Icon(Icons.Default.DateRange,null,tint=Blue,modifier=Modifier.size(18.dp));Spacer(Modifier.width(8.dp))
@@ -568,11 +570,12 @@ internal fun InventoryInsightsScreen(items:List<Item>,logs:List<MaintenanceEntry
 @Composable internal fun RankBadge(number:Int,color:Color){Box(Modifier.size(25.dp).clip(CircleShape).background(color.copy(alpha=.13f)),contentAlignment=Alignment.Center){Text(number.toString(),fontSize=11.sp,fontWeight=FontWeight.Bold,color=color)}}
 
 
-@Composable internal fun InventoryMoreScreen(english:Boolean,text:(String,String)->String,onShare:()->Unit,onPrint:(Boolean)->Unit,onExportCsv:(Boolean)->Unit,onExportImage:(Boolean)->Unit){
+@Composable internal fun InventoryMoreScreen(english:Boolean,text:(String,String)->String,onShare:()->Unit,onPrint:(Boolean)->Unit,onExportCsv:(Boolean)->Unit,onExportImage:(Boolean)->Unit,onBack:()->Unit={}){
     var choice by remember{mutableStateOf("")}
     var withImages by remember{mutableStateOf(true)}
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=14.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(13.dp)){
-        Card(shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=BlueDeep)){Column(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(BlueDeep,Blue,Cyan))).padding(horizontal=18.dp,vertical=16.dp)){Text(text("خيارات المخزون","Inventory options"),fontWeight=FontWeight.ExtraBold,fontSize=20.sp,color=Color.White);Text(text("مشاركة وتقارير أصناف المخزون فقط","Inventory sharing and item reports only"),fontSize=12.sp,color=Color.White.copy(alpha=.9f),modifier=Modifier.padding(top=3.dp))}}
+    val moreScrollState=rememberScrollState();val moreScrollFocus=remember{FocusRequester()};val moreScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(moreScrollFocus)}
+    Column(Modifier.fillMaxSize().focusRequester(moreScrollFocus).focusable().windowsSmoothScroll(moreScrollState,moreScrollScope).verticalScroll(moreScrollState).padding(horizontal=14.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(13.dp)){
+        Card(shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=BlueDeep)){Column(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(BlueDeep,Blue,Cyan))).padding(horizontal=18.dp,vertical=16.dp)){Row(verticalAlignment=Alignment.CenterVertically){IconButton(onClick=onBack){Icon(if(english)Icons.Default.ArrowBack else Icons.Default.ArrowForward,text("رجوع","Back"),tint=Color.White)};Text(text("رجوع","Back"),color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp)};Text(text("خيارات المخزون","Inventory options"),fontWeight=FontWeight.ExtraBold,fontSize=20.sp,color=Color.White);Text(text("مشاركة وتقارير أصناف المخزون فقط","Inventory sharing and item reports only"),fontSize=12.sp,color=Color.White.copy(alpha=.9f),modifier=Modifier.padding(top=3.dp))}}
         SettingsGroup(SvgIcons.Share,text("مشاركة المخزون","Inventory sharing"),Success){SettingsAction(SvgIcons.Chat,text("مشاركة المخزون عبر واتساب","Share inventory via WhatsApp"),text("يفتح قائمة مشاركة Android؛ اختر واتساب إن كان مثبتاً.","Opens Android sharing; choose WhatsApp if installed."),Success,onShare)}
         SettingsGroup(SvgIcons.Table,text("سجل وتقارير المخزون","Inventory history & reports"),Blue){
             SettingsAction(SvgIcons.Print,text("طباعة جدول المخزون PDF","Print inventory table PDF"),text("PDF متعدد الصفحات مع صور الأصناف اختيارياً.","Multipage PDF with optional item photos."),Warning){choice="pdf"}

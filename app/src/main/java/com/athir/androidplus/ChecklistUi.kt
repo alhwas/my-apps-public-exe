@@ -1,4 +1,7 @@
 package com.athir.androidplus
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -104,8 +107,9 @@ internal fun checklistWhen(c: JSONObject): String {
     val titles = remember(all) { all.map { it.optString("title") }.filter { it.isNotBlank() }.distinct() }
     val visible = remember(all, query, typeFilter) { all.filter { c -> (typeFilter.isBlank() || c.optString("title") == typeFilter) && (query.isBlank() || checklistSearchText(c).contains(query.trim(), ignoreCase = true)) } }
     val listState = rememberLazyListState()
+    val listScrollFocus = remember { FocusRequester() }; val listScrollScope = rememberCoroutineScope(); LaunchedEffect(Unit) { safeRequestScrollFocus(listScrollFocus) }
     Box(Modifier.fillMaxSize()) {
-    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 84.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize().focusRequester(listScrollFocus).focusable().windowsSmoothListScroll(listState, listScrollScope), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 84.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item(key = "checklist-head") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp),
@@ -405,7 +409,7 @@ internal val StepCrewColor = Color(0xFF7C3AED)
                     LinearProgressIndicator(progress = { if (total == 0) 0f else done / total.toFloat() }, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).height(5.dp).clip(CircleShape), color = Color.White, trackColor = Color.White.copy(alpha = .25f))
                 }
             }
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val runScrollState=rememberScrollState();val runScrollFocus=remember{FocusRequester()};val runScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(runScrollFocus)};Column(Modifier.weight(1f).fillMaxWidth().focusRequester(runScrollFocus).focusable().windowsSmoothScroll(runScrollState,runScrollScope).verticalScroll(runScrollState).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp),
                     placeholder = { Text(text("ابحث عن موقع أو جزء", "Search a location or part"), fontSize = 13.sp) }, leadingIcon = { Icon(SvgIcons.Search, null, modifier = Modifier.size(18.dp)) },
                     trailingIcon = { if (query.isNotBlank()) IconButton(onClick = { query = "" }) { Icon(SvgIcons.Close, null, modifier = Modifier.size(18.dp)) } })

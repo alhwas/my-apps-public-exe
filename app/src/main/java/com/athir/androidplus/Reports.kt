@@ -1,4 +1,5 @@
 package com.athir.androidplus
+import androidx.compose.foundation.focusable
 
 import android.Manifest
 import android.content.Context
@@ -194,7 +195,7 @@ import java.util.Locale
     val tech=summary.optJSONArray("technicians")?:JSONArray()
     val parts=summary.optJSONArray("parts")?:JSONArray()
     val assets=summary.optJSONArray("assets")?:JSONArray()
-    LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+    val repListState=rememberLazyListState();val repScrollFocus=remember{FocusRequester()};val repScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(repScrollFocus)};LazyColumn(state=repListState,modifier=Modifier.fillMaxSize().focusRequester(repScrollFocus).focusable().windowsSmoothListScroll(repListState,repScrollScope),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         item { Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){MaintenanceCardHeaderIcon(SvgIcons.Chart,Teal,44.dp);Column{Text(text("تقارير الصيانة","Maintenance reports"),fontSize=20.sp,fontWeight=FontWeight.Bold);Text(text("تقرير من السجلات المحمّلة للفترة المحددة","Report generated from loaded records for the selected period"),fontSize=12.sp,color=Muted)}} }
         // 1.0.174: ملخص الأسبوع (للإدارة والمراقبين) — يفتح نفس نافذة إشعار الأحد.
         if(Access.rules.admin||Access.rules.viewer) item {
@@ -584,7 +585,7 @@ internal fun saveInventoryImagePages(context:Context,items:List<Item>,english:Bo
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(text("معاينة تقرير المخزون","Inventory report preview"),Modifier.weight(1f),fontWeight=FontWeight.Bold,color=Color.White);TextButton(onClick=onDismiss){Text(text("إغلاق","Close"),color=Color.White)}}
                 Text(text("الصفحة ${page+1} من $pageCount · ${bitmap.width} × ${bitmap.height} px", "Page ${page+1} of $pageCount · ${bitmap.width} × ${bitmap.height} px"),fontSize=11.sp,color=Color.LightGray)
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){TextButton(onClick={onPage(page-1)},enabled=page>0){Text(text("السابق","Previous"),color=Color.White)};TextButton(onClick={onPage(page+1)},enabled=page+1<pageCount){Text(text("التالي","Next"),color=Color.White)}}
-                Box(Modifier.weight(1f).fillMaxWidth().padding(vertical=8.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF020617)).verticalScroll(rememberScrollState()),contentAlignment=Alignment.TopCenter){Image(bitmap.asImageBitmap(),contentDescription=text("معاينة صورة تقرير المخزون","Inventory report image preview"),modifier=Modifier.fillMaxWidth(),contentScale=ContentScale.FillWidth)}
+                val imgScrollState=rememberScrollState();val imgScrollFocus=remember{FocusRequester()};val imgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(imgScrollFocus)};Box(Modifier.weight(1f).fillMaxWidth().padding(vertical=8.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF020617)).focusRequester(imgScrollFocus).focusable().windowsSmoothScroll(imgScrollState,imgScrollScope).verticalScroll(imgScrollState),contentAlignment=Alignment.TopCenter){Image(bitmap.asImageBitmap(),contentDescription=text("معاينة صورة تقرير المخزون","Inventory report image preview"),modifier=Modifier.fillMaxWidth(),contentScale=ContentScale.FillWidth)}
                 Button(onClick=onSave,modifier=Modifier.fillMaxWidth()){Icon(SvgIcons.Download,null);Spacer(Modifier.width(8.dp));Text(text("حفظ كل الصفحات إلى التنزيلات","Save all pages to Downloads"))}
             }
         }
