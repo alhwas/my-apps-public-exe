@@ -554,8 +554,8 @@ internal fun maintenanceSectionColor(tab:Int):Color = when(tab){0->SectionRecord
     val partLifeScrollFocus=remember { FocusRequester() }
     val partLifeScrollState=rememberLazyListState()
     LaunchedEffect(tab) {
-        if(tab == 0 && !showSearchDialog && !showDatePicker) maintenanceScrollFocus.requestFocus()
-        if(tab == 5) partLifeScrollFocus.requestFocus()
+        if(tab == 0 && !showSearchDialog && !showDatePicker) safeRequestScrollFocus(maintenanceScrollFocus)
+        if(tab == 5) safeRequestScrollFocus(partLifeScrollFocus)
     }
     val orderedLogs=remember(logs){ logs.map { it to maintenanceTimestampMillis(it.raw) }.sortedByDescending { it.second }.map { it.first } }
     val visibleLogs=remember(orderedLogs,logQuery,statusFilter,dateFilter){ orderedLogs.filter { (logQuery.isBlank() || maintenanceSearchText(it).contains(logQuery.trim(),ignoreCase=true)) && (statusFilter.isBlank() || (if(statusFilter.startsWith("shift:")) recordShiftMatches(it.raw,statusFilter.removePrefix("shift:")) else maintenanceStatusGroup(it.status)==maintenanceStatusGroup(statusFilter))) && (dateFilter.isBlank() || logDateKey(it.raw)==dateFilter) } }
@@ -752,7 +752,7 @@ internal fun buildAssetStats(a:JSONObject,orders:List<WorkOrder>,logs:List<Maint
     val workScrollFocus=remember { FocusRequester() }
     val workScrollState=rememberLazyListState()
     val workScrollScope=rememberCoroutineScope()
-    LaunchedEffect(Unit) { workScrollFocus.requestFocus() }
+    LaunchedEffect(Unit) { safeRequestScrollFocus(workScrollFocus) }
     val counts=remember(orders){orders.groupingBy{maintenanceStatusGroup(it.status)}.eachCount()}
     val visible=remember(orders,filter,query){
         orders.filter{o-> (filter.isBlank()||maintenanceStatusGroup(o.status)==filter) && (query.isBlank()||listOf(o.number,displayWorkOrderNumber(o.id,o.number),o.id.toString(),o.description,o.asset,o.assigned).any{it.contains(query.trim(),ignoreCase=true)})}
@@ -883,7 +883,7 @@ internal fun selectablePumpOptions(options:List<Pair<String,String>>,assets:List
     var serial by remember(key){mutableStateOf(assetField(a,"serial_number"))}
     var barcode by remember(key){mutableStateOf(assetField(a,"barcode"))}
     var notes by remember(key){mutableStateOf(assetField(a,"notes"))}
-    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){dlgScrollFocus.requestFocus()}
+    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(dlgScrollFocus)}
     AlertDialog(
         onDismissRequest=onDismiss,containerColor=dialogSurface(),
         title={Text(text("تعديل الأصل","Edit asset"))},
@@ -1113,7 +1113,7 @@ internal fun MaintenanceInsights(
         val empScrollState = rememberScrollState()
         val empScrollFocus = remember { FocusRequester() }
         val empScrollScope = rememberCoroutineScope()
-        LaunchedEffect(Unit) { empScrollFocus.requestFocus() }
+        LaunchedEffect(Unit) { safeRequestScrollFocus(empScrollFocus) }
         AlertDialog(
             onDismissRequest = { selectedEmployee = null },containerColor=dialogSurface(),
             title = { Text(employee) },
@@ -1676,7 +1676,7 @@ internal fun pumpPartsSummary(arr: JSONArray?): String {
     onSaveExtras:(List<HelperPartName>)->Unit, onSave:(JSONObject)->Unit
 ){
     val ctx=LocalContext.current; val raw=initial?.raw
-    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){dlgScrollFocus.requestFocus()}
+    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(dlgScrollFocus)}
     var pump by remember(initial){mutableStateOf(raw?.optString("pump",raw.optString("assetCode"))?.takeIf(String::isNotBlank)?:pumpOptions.firstOrNull()?.first.orEmpty())}
     var type by remember(initial){mutableStateOf(raw?.optString("workType")?.takeIf(String::isNotBlank)?:typeOptions.firstOrNull()?.first.orEmpty())}
     var details by remember(initial){mutableStateOf(raw?.optString("workDetails",raw.optString("notes"))?:"")}
@@ -2031,7 +2031,7 @@ internal fun pumpPartsSummary(arr: JSONArray?): String {
         uiTick(); similarHistoryOpen=false
         showAppToast(text("تمت التعبئة من السجل السابق — راجع القطع والكميات قبل الحفظ","Filled from the previous record — review parts and quantities before saving"))
     }
-    val simScrollState=rememberScrollState();val simScrollFocus=remember{FocusRequester()};val simScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){simScrollFocus.requestFocus()}
+    val simScrollState=rememberScrollState();val simScrollFocus=remember{FocusRequester()};val simScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(simScrollFocus)}
     if(similarHistoryOpen) AlertDialog(
         onDismissRequest={similarHistoryOpen=false},
         shape=RoundedCornerShape(24.dp),containerColor=dialogSurface(),
@@ -2053,7 +2053,7 @@ internal fun pumpPartsSummary(arr: JSONArray?): String {
         confirmButton={TextButton(onClick={similarHistoryOpen=false}){Text(text("إغلاق","Close"))}}
     )
     if(helperOpen) PartNameHelperDialog(text,inventoryItems,extras,onExtrasChanged=::saveExtraNames,onSelect={name->details=if(details.isBlank())name else details.trimEnd()+"\n"+name;helperOpen=false},onDismiss={helperOpen=false})
-    val partsListState=rememberLazyListState();val partsListFocus=remember{FocusRequester()};val partsListScope=rememberCoroutineScope();LaunchedEffect(Unit){partsListFocus.requestFocus()}
+    val partsListState=rememberLazyListState();val partsListFocus=remember{FocusRequester()};val partsListScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(partsListFocus)}
     if (partsPickerOpen) AlertDialog(
         onDismissRequest = { partsPickerOpen = false },containerColor=dialogSurface(),
         title = { Text(text("اختيار قطع من المخزون", "Select inventory parts")) },
@@ -2097,7 +2097,7 @@ internal fun pumpPartsSummary(arr: JSONArray?): String {
         val base=inventory.map{HelperPartName(it.ar,it.en)}+extras
         base.filter{(it.ar+" "+it.en).lowercase(Locale.ROOT).contains(q)}.mapNotNull{pair->(if(lang=="en")pair.en.ifBlank{pair.ar}else pair.ar.ifBlank{pair.en}).takeIf{it.isNotBlank()}?.let{pair to it}}
     }
-    val helperListState=rememberLazyListState();val helperListFocus=remember{FocusRequester()};val helperListScope=rememberCoroutineScope();LaunchedEffect(Unit){helperListFocus.requestFocus()}
+    val helperListState=rememberLazyListState();val helperListFocus=remember{FocusRequester()};val helperListScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(helperListFocus)}
     AlertDialog(onDismissRequest=onDismiss,containerColor=dialogSurface(),title={Text(text("مساعد أسماء القطع","Part-name helper"))},
         text={DialogNoticeHost();Column(Modifier.fillMaxWidth().heightIn(max=520.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(text("ابحث بالعربية أو الإنجليزية، ثم أضف الاسم لتفاصيل العمل.","Search Arabic or English, then insert a name into the work details."),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -2134,4 +2134,4 @@ internal suspend fun persistHelperExtras(session:Session,items:List<HelperPartNa
     val response=Api.request("/maintenance",session=session);val data=response.optJSONObject("data")?:JSONObject();val map=data.optJSONObject("partNameHelperExtrasByUser")?:JSONObject();val a=JSONArray();items.forEach{a.put(JSONObject().put("ar",it.ar).put("en",it.en))};map.put(session.username,a);data.put("partNameHelperExtrasByUser",map).put("partNameHelperExtras",a).put("maintenanceTimestamp",System.currentTimeMillis());Api.request("/maintenance","PUT",JSONObject().put("data",data),session)
 }
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable internal fun AssetDialog(text:(String,String)->String,onDismiss:()->Unit,onSave:(JSONObject)->Unit){var name by remember{mutableStateOf("")};var code by remember{mutableStateOf("")};var site by remember{mutableStateOf("")};var notes by remember{mutableStateOf("")};val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){dlgScrollFocus.requestFocus()};AlertDialog(onDismissRequest=onDismiss,containerColor=dialogSurface(),title={Text(text("إضافة أصل","Add asset"))},text={DialogNoticeHost();Column(Modifier.fillMaxWidth().heightIn(max=560.dp).focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState,dlgScrollScope).verticalScroll(dlgScrollState),verticalArrangement=Arrangement.spacedBy(8.dp)){FormField(text("اسم الأصل","Asset name"),name,{name=it});FormField(text("الرمز","Asset code"),code,{code=it});FormField(text("الموقع","Site"),site,{site=it});FormField(text("ملاحظات","Notes"),notes,{notes=it})}},confirmButton={TextButton(onClick={if(name.isNotBlank()&&code.isNotBlank())onSave(JSONObject().put("name",name).put("asset_code",code).put("site",site).put("notes",notes))}){Text(text("حفظ","Save"))}},dismissButton={TextButton(onClick=onDismiss){Text(text("إلغاء","Cancel"))}})}
+@Composable internal fun AssetDialog(text:(String,String)->String,onDismiss:()->Unit,onSave:(JSONObject)->Unit){var name by remember{mutableStateOf("")};var code by remember{mutableStateOf("")};var site by remember{mutableStateOf("")};var notes by remember{mutableStateOf("")};val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(dlgScrollFocus)};AlertDialog(onDismissRequest=onDismiss,containerColor=dialogSurface(),title={Text(text("إضافة أصل","Add asset"))},text={DialogNoticeHost();Column(Modifier.fillMaxWidth().heightIn(max=560.dp).focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState,dlgScrollScope).verticalScroll(dlgScrollState),verticalArrangement=Arrangement.spacedBy(8.dp)){FormField(text("اسم الأصل","Asset name"),name,{name=it});FormField(text("الرمز","Asset code"),code,{code=it});FormField(text("الموقع","Site"),site,{site=it});FormField(text("ملاحظات","Notes"),notes,{notes=it})}},confirmButton={TextButton(onClick={if(name.isNotBlank()&&code.isNotBlank())onSave(JSONObject().put("name",name).put("asset_code",code).put("site",site).put("notes",notes))}){Text(text("حفظ","Save"))}},dismissButton={TextButton(onClick=onDismiss){Text(text("إلغاء","Cancel"))}})}

@@ -452,7 +452,7 @@ internal fun MaintenanceNotificationDialog(
     val actualPulse=if(reduceMotion)1f else pulse
     val eventTitle=maintenanceNotificationTitle(alert.status,alert.type)
     val notificationLines=maintenanceNotificationLines(alert.assetType,alert.assetName,alert.status,alert.type,alert.sentAtMillis,alert.completionAtMillis)
-    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){dlgScrollFocus.requestFocus()}
+    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(dlgScrollFocus)}
     AlertDialog(
         onDismissRequest=onDismiss,
         icon={

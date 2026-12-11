@@ -555,7 +555,7 @@ internal fun rotationDayNote(idx: Int, english: Boolean = appEnglish): String = 
     val dlgScrollState = rememberScrollState()
     val dlgScrollFocus = remember { FocusRequester() }
     val dlgScrollScope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { dlgScrollFocus.requestFocus() }
+    LaunchedEffect(Unit) { safeRequestScrollFocus(dlgScrollFocus) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {DialogNoticeHost();
         Column(Modifier.fillMaxWidth(0.96f).heightIn(max = 720.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface)) {
             Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(accent, accent.copy(alpha = .8f)))).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -683,7 +683,7 @@ internal fun rotationDayNote(idx: Int, english: Boolean = appEnglish): String = 
     val dlgScrollState = rememberScrollState()
     val dlgScrollFocus = remember { FocusRequester() }
     val dlgScrollScope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { dlgScrollFocus.requestFocus() }
+    LaunchedEffect(Unit) { safeRequestScrollFocus(dlgScrollFocus) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {DialogNoticeHost();
         Column(Modifier.fillMaxWidth(0.92f).heightIn(max = 640.dp).clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surface)) {
             Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(col, col.copy(alpha = .8f)))).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {

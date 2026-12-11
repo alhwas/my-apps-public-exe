@@ -571,7 +571,7 @@ internal fun requestLocalAlert(intent: Intent?) {
     val dlgScrollState = rememberScrollState()
     val dlgScrollFocus = remember { FocusRequester() }
     val dlgScrollScope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { dlgScrollFocus.requestFocus() }
+    LaunchedEffect(Unit) { safeRequestScrollFocus(dlgScrollFocus) }
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
@@ -611,7 +611,7 @@ internal fun requestLocalAlert(intent: Intent?) {
     val dlgScrollState = rememberScrollState()
     val dlgScrollFocus = remember { FocusRequester() }
     val dlgScrollScope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { dlgScrollFocus.requestFocus() }
+    LaunchedEffect(Unit) { safeRequestScrollFocus(dlgScrollFocus) }
     LaunchedEffect(Unit) { onOpened() }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -672,7 +672,7 @@ internal fun requestLocalAlert(intent: Intent?) {
     val dlgScrollState = rememberScrollState()
     val dlgScrollFocus = remember { FocusRequester() }
     val dlgScrollScope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { dlgScrollFocus.requestFocus() }
+    LaunchedEffect(Unit) { safeRequestScrollFocus(dlgScrollFocus) }
     AlertDialog(onDismissRequest = onDismiss, shape = RoundedCornerShape(22.dp), containerColor = dialogSurface(), tonalElevation = 6.dp,
         title = {Row(Modifier.fillMaxWidth().padding(top=3.dp),verticalAlignment=Alignment.CenterVertically){Box(Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(kindAccent.copy(alpha=.10f)),contentAlignment=Alignment.Center){Icon(agendaKindIcon(kind),null,tint=kindAccent)};Column(Modifier.weight(1f).padding(horizontal=9.dp)){Text(if (existing == null) text("موعد أو ملاحظة جديدة", "New appointment or note") else text("تعديل", "Edit"),fontWeight=FontWeight.ExtraBold,color=kindAccent,fontSize=16.sp);Text(text("أدخل تفاصيل الموعد","Enter appointment details"),fontSize=10.sp,color=Muted)};TextButton(onClick=onDismiss,contentPadding=PaddingValues(horizontal=8.dp,vertical=4.dp)){Text("×",fontSize=22.sp,color=Muted)}}},
         text = {DialogNoticeHost();
@@ -768,7 +768,7 @@ internal fun requestLocalAlert(intent: Intent?) {
     val dlgScrollState = rememberScrollState()
     val dlgScrollFocus = remember { FocusRequester() }
     val dlgScrollScope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { dlgScrollFocus.requestFocus() }
+    LaunchedEffect(Unit) { safeRequestScrollFocus(dlgScrollFocus) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {DialogNoticeHost();
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             Row(Modifier.fillMaxWidth().background(head).statusBarsPadding().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {

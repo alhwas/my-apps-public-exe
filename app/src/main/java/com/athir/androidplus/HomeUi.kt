@@ -257,6 +257,20 @@ internal fun Modifier.windowsKeyScroll(scroll: (Float) -> Unit): Modifier = this
  * بتحريك متحرك (animateScrollBy) بدل القفز الفوري، فتكون الاستجابة سلسة وسريعة.
  * يُلتقط في مرحلة onPreview قبل الحقول النصية، فلا تبتلع الحقول مفاتيح التمرير.
  */
+/*
+ * 1.0.176/W fix: طلب التركيز من خارج نافذة الحوار يطلق
+ * "FocusRequester is not initialized" لأن Modifier.focusRequester داخل
+ * AlertDialog/Dialog لم يُرفق بعد عند تشغيل LaunchedEffect في المكوّن الأب.
+ * هذا المساعد يلتقط الاستثناء ويعيد المحاولة حتى يُرفق المُعدِّل داخل النافذة،
+ * فلا ينهار فتح التعديل/التفاصيل أبدًا، ويبقى التمرير بالكيبورد فوريًا.
+ */
+internal suspend fun safeRequestScrollFocus(requester: FocusRequester) {
+    repeat(10) {
+        try { requester.requestFocus(); return } catch (_: Exception) { }
+        if (it < 9) kotlinx.coroutines.delay(60)
+    }
+}
+
 internal fun Modifier.windowsSmoothScroll(scrollState: ScrollState, scope: CoroutineScope): Modifier = this.onPreviewKeyEvent { event ->
     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
     when (event.key) {
@@ -298,7 +312,7 @@ internal fun Modifier.windowsSmoothListScroll(listState: LazyListState, scope: C
     val homeScrollState = rememberScrollState()
     val homeScrollFocus = remember { FocusRequester() }
     val homeScrollScope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { homeScrollFocus.requestFocus() }
+    LaunchedEffect(Unit) { safeRequestScrollFocus(homeScrollFocus) }
     Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(sectionAccent("home")))
         Box(Modifier.weight(1f).fillMaxWidth().clipToBounds(), contentAlignment=Alignment.TopCenter) {
@@ -732,7 +746,7 @@ internal fun announcementSummaryImage(title:String,badge:String,body:String,hero
             }catch(_:Exception){withContext(Dispatchers.Main){busy=false;Toast.makeText(ctx,text("تعذر إنشاء الصورة","Could not create image"),Toast.LENGTH_SHORT).show()}}
         }
     }
-    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};LaunchedEffect(Unit){dlgScrollFocus.requestFocus()}
+    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};LaunchedEffect(Unit){safeRequestScrollFocus(dlgScrollFocus)}
     Dialog(onDismissRequest=onDismiss,properties=DialogProperties(usePlatformDefaultWidth=false)){DialogNoticeHost();
         PatternColumn(Modifier.fillMaxSize()){
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart=24.dp,bottomEnd=24.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF123E7A),Color(0xFF1769AA),Color(0xFF1A8DA8)))).padding(horizontal=14.dp,vertical=11.dp),verticalAlignment=Alignment.CenterVertically){
