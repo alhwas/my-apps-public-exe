@@ -141,6 +141,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -248,6 +250,37 @@ internal fun Modifier.windowsKeyScroll(scroll: (Float) -> Unit): Modifier = this
         else -> return@onPreviewKeyEvent false
     }
     scroll(delta); true
+}
+
+/*
+ * 1.0.176/W: تمرير لين بالكيبورد داخل النوافذ — الأسهم وPageUp/PageDown وHome/End
+ * بتحريك متحرك (animateScrollBy) بدل القفز الفوري، فتكون الاستجابة سلسة وسريعة.
+ * يُلتقط في مرحلة onPreview قبل الحقول النصية، فلا تبتلع الحقول مفاتيح التمرير.
+ */
+internal fun Modifier.windowsSmoothScroll(scrollState: ScrollState, scope: CoroutineScope): Modifier = this.onPreviewKeyEvent { event ->
+    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+    when (event.key) {
+        Key.DirectionDown -> { scope.launch { scrollState.animateScrollBy(260f) }; true }
+        Key.DirectionUp -> { scope.launch { scrollState.animateScrollBy(-260f) }; true }
+        Key.PageDown -> { scope.launch { scrollState.animateScrollBy(760f) }; true }
+        Key.PageUp -> { scope.launch { scrollState.animateScrollBy(-760f) }; true }
+        Key.MoveHome -> { scope.launch { scrollState.animateScrollTo(0) }; true }
+        Key.MoveEnd -> { scope.launch { scrollState.animateScrollTo(scrollState.maxValue) }; true }
+        else -> false
+    }
+}
+
+internal fun Modifier.windowsSmoothListScroll(listState: LazyListState, scope: CoroutineScope): Modifier = this.onPreviewKeyEvent { event ->
+    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+    when (event.key) {
+        Key.DirectionDown -> { scope.launch { listState.animateScrollBy(260f) }; true }
+        Key.DirectionUp -> { scope.launch { listState.animateScrollBy(-260f) }; true }
+        Key.PageDown -> { scope.launch { listState.animateScrollBy(760f) }; true }
+        Key.PageUp -> { scope.launch { listState.animateScrollBy(-760f) }; true }
+        Key.MoveHome -> { scope.launch { listState.animateScrollToItem(0) }; true }
+        Key.MoveEnd -> { scope.launch { listState.animateScrollToItem(Int.MAX_VALUE) }; true }
+        else -> false
+    }
 }
 
 @Composable internal fun HomeScreen(session:Session,itemCount:Int,maintCount:Int,orderCount:Int,lowStockCount:Int,openOrderCount:Int,dashboardImageUrl:String?,dashboardImageCaption:String?,dashboardAnnouncementText:String?,announcements:List<AnnouncementCardData>,criticalAlerts:List<AnnouncementCardData>,announcementDisplayCount:Int,announcementAutoRotate:Boolean,announcementRotationSeconds:Int,lowRedCount:Int,lowYellowCount:Int,dark:Boolean,soundEnabled:Boolean,text:(String,String)->String,onDark:()->Unit,onSoundToggle:()->Unit,onLogout:()->Unit,onOpen:(String)->Unit,onOpenWorkOrder:(WorkOrder)->Unit,onOpenMaintenanceRecord:(MaintenanceEntry)->Unit,onLowStock:()->Unit,onBackup:()->Unit,onOpenAnnouncement:(AnnouncementCardData)->Unit={},handoverSection:@Composable ()->Unit={},rotationBadge:@Composable ()->Unit={},partLifeSection:@Composable ()->Unit={},onOpenAlert:(LocalAlertPayload)->Unit={}) {
@@ -699,6 +732,7 @@ internal fun announcementSummaryImage(title:String,badge:String,body:String,hero
             }catch(_:Exception){withContext(Dispatchers.Main){busy=false;Toast.makeText(ctx,text("تعذر إنشاء الصورة","Could not create image"),Toast.LENGTH_SHORT).show()}}
         }
     }
+    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};LaunchedEffect(Unit){dlgScrollFocus.requestFocus()}
     Dialog(onDismissRequest=onDismiss,properties=DialogProperties(usePlatformDefaultWidth=false)){DialogNoticeHost();
         PatternColumn(Modifier.fillMaxSize()){
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart=24.dp,bottomEnd=24.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF123E7A),Color(0xFF1769AA),Color(0xFF1A8DA8)))).padding(horizontal=14.dp,vertical=11.dp),verticalAlignment=Alignment.CenterVertically){
@@ -706,7 +740,7 @@ internal fun announcementSummaryImage(title:String,badge:String,body:String,hero
                 Column(Modifier.weight(1f)){Text(subtypeLabel,fontWeight=FontWeight.ExtraBold,fontSize=18.sp,color=Color.White);Text(title,fontSize=11.sp,color=Color.White.copy(alpha=.86f),maxLines=1,overflow=TextOverflow.Ellipsis)}
                 if(announcementIsNew(item))Box(Modifier.clip(CircleShape).background(Color(0xFFFF8A3D)).padding(horizontal=10.dp,vertical=5.dp)){Text(text("جديد","NEW"),fontSize=10.sp,fontWeight=FontWeight.Bold,color=Color.White)}
             }
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=14.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+            Column(Modifier.weight(1f).fillMaxWidth().focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, scope).verticalScroll(dlgScrollState).padding(horizontal=14.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha=.97f)).border(1.dp,Color(0xFF94A3B8).copy(alpha=.22f),RoundedCornerShape(20.dp)).padding(horizontal=16.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                     Text(title,fontSize=20.sp,fontWeight=FontWeight.ExtraBold,color=Color(0xFF163A63))
                     Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){

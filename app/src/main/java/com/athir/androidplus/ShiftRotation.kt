@@ -552,6 +552,10 @@ internal fun rotationDayNote(idx: Int, english: Boolean = appEnglish): String = 
     val st = remember(viewCode, anchor) { rotationStatus(viewCode, anchor) }
     val shown = st?.let { rotationDisplayPhase(it) } ?: RotationPhase.LEAVE
     val accent = rotationPhaseColor(shown)
+    val dlgScrollState = rememberScrollState()
+    val dlgScrollFocus = remember { FocusRequester() }
+    val dlgScrollScope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { dlgScrollFocus.requestFocus() }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {DialogNoticeHost();
         Column(Modifier.fillMaxWidth(0.96f).heightIn(max = 720.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface)) {
             Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(accent, accent.copy(alpha = .8f)))).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -562,9 +566,9 @@ internal fun rotationDayNote(idx: Int, english: Boolean = appEnglish): String = 
                 }
                 IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = text("إغلاق", "Close"), tint = Color.White) }
             }
-            Box(Modifier.fillMaxWidth().weight(1f, fill = false)) {
+            Box(Modifier.fillMaxWidth().weight(1f)) {
                 DiamondPatternBackground(dark = dark, modifier = Modifier.matchParentSize())
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.fillMaxWidth().fillMaxHeight().focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, dlgScrollScope).verticalScroll(dlgScrollState).padding(horizontal = 10.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (isAdmin && myCode.isBlank()) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(text("استعراض:", "View:"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Muted)
@@ -676,6 +680,10 @@ internal fun rotationDayNote(idx: Int, english: Boolean = appEnglish): String = 
     val nightCode = RotationCodes.firstOrNull { c -> rotationDayIndex(c, anchor, date)?.let { it in 7..13 } == true }
     val ink = if (dark) Color(0xFFEAF1FA) else Color(0xFF19365A)
     val sub = if (dark) Color(0xFF94A3B8) else Muted
+    val dlgScrollState = rememberScrollState()
+    val dlgScrollFocus = remember { FocusRequester() }
+    val dlgScrollScope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { dlgScrollFocus.requestFocus() }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {DialogNoticeHost();
         Column(Modifier.fillMaxWidth(0.92f).heightIn(max = 640.dp).clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surface)) {
             Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(col, col.copy(alpha = .8f)))).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -685,7 +693,7 @@ internal fun rotationDayNote(idx: Int, english: Boolean = appEnglish): String = 
                 }
                 IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, text("إغلاق", "Close"), tint = Color.White) }
             }
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Column(Modifier.fillMaxWidth().fillMaxHeight().focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, dlgScrollScope).verticalScroll(dlgScrollState).padding(horizontal = 14.dp, vertical = 10.dp)) {
                 if (idx in 0..14) Text(text("يومك ${minOf(idx, 13) + 1} من 14 في الموقع", "Your day ${minOf(idx, 13) + 1} of 14 on site"), fontSize = 11.sp, color = sub)
                 Text(text("المناوبون", "On duty"), Modifier.padding(top = 10.dp, bottom = 6.dp), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = ink)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

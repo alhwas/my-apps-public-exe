@@ -733,6 +733,7 @@ internal fun applyHandoverLocally(source:JSONObject,action:String,body:JSONObjec
     val report=items.isEmpty() && works.isNotEmpty()
     val photos=handoverPhotos(h,"photosBefore")
     val urgent=h.optString("priority")=="urgent"
+    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){dlgScrollFocus.requestFocus()}
     Dialog(onDismissRequest=onLater,properties=DialogProperties(usePlatformDefaultWidth=false)){DialogNoticeHost();
         Column(Modifier.fillMaxWidth(.92f).widthIn(max=460.dp).clip(RoundedCornerShape(28.dp)).background(dialogSurface())){
             Box(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(TealDeep,TealMid,Color(0xFF31A88D)))).padding(horizontal=18.dp,vertical=18.dp)){
@@ -745,7 +746,7 @@ internal fun applyHandoverLocally(source:JSONObject,action:String,body:JSONObjec
                     if(urgent) Text(text("عاجل","Urgent"),fontSize=11.sp,fontWeight=FontWeight.ExtraBold,color=Color.White,modifier=Modifier.clip(CircleShape).background(Danger).padding(horizontal=10.dp,vertical=4.dp))
                 }
             }
-            Column(Modifier.fillMaxWidth().heightIn(max=520.dp).verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+            Column(Modifier.fillMaxWidth().heightIn(max=520.dp).focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState,dlgScrollScope).verticalScroll(dlgScrollState).padding(18.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                 Text(handoverTitle(h),fontSize=16.sp,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onSurface,maxLines=3,overflow=TextOverflow.Ellipsis)
                 Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
                     if(works.isNotEmpty()) HandoverPill(Icons.Default.DoneAll,text("${works.size} أعمال منجزة","${works.size} done"),Success)
@@ -837,6 +838,7 @@ internal fun applyHandoverLocally(source:JSONObject,action:String,body:JSONObjec
     // الحذف للمُسلِّم أو المشرف فقط، والمستلم لا يملكه.
     val canDelete=isSender || session.admin
     var confirmDelete by remember { mutableStateOf(false) }
+    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){dlgScrollFocus.requestFocus()}
     Dialog(onDismissRequest=onDismiss,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false)){DialogNoticeHost();
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()){
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart=24.dp,bottomEnd=24.dp)).background(Brush.horizontalGradient(listOf(TealDeep,TealMid,Color(0xFF31A88D))))){
@@ -854,7 +856,7 @@ internal fun applyHandoverLocally(source:JSONObject,action:String,body:JSONObjec
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.TopCenter){
-            Column(Modifier.widthIn(max=640.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=14.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(11.dp)){
+            Column(Modifier.widthIn(max=640.dp).fillMaxWidth().focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState,dlgScrollScope).verticalScroll(dlgScrollState).padding(horizontal=14.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(11.dp)){
                 val syncProblem=h.optString("_syncProblem")
                 if(syncProblem.isNotBlank()) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(HandoverOrange.copy(alpha=.09f)).padding(start=11.dp,end=4.dp,top=4.dp,bottom=4.dp),verticalAlignment=Alignment.CenterVertically){
                     Text(syncProblem,Modifier.weight(1f),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurface,maxLines=3,overflow=TextOverflow.Ellipsis)
@@ -1128,6 +1130,7 @@ internal fun shiftOpenOrders(orders:List<WorkOrder>, username:String):List<WorkO
     val sortedWorks=works.sortedBy{ it.optString("time") }
     val canSubmit=receiver.isNotBlank() && (works.isNotEmpty() || tasks.isNotEmpty() || newWork.isNotBlank() || newTask.isNotBlank() || title.isNotBlank() || attached.isNotEmpty())
     val rtl=LocalLayoutDirection.current==LayoutDirection.Rtl
+    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){dlgScrollFocus.requestFocus()}
     Dialog(onDismissRequest=onDismiss,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false)){DialogNoticeHost();
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()){
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart=24.dp,bottomEnd=24.dp)).background(Brush.horizontalGradient(listOf(TealDeep,TealMid,Color(0xFF31A88D)))).statusBarsPadding()){
@@ -1140,7 +1143,7 @@ internal fun shiftOpenOrders(orders:List<WorkOrder>, username:String):List<WorkO
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.TopCenter){
-            Column(Modifier.widthIn(max=640.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=14.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+            Column(Modifier.widthIn(max=640.dp).fillMaxWidth().focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState,dlgScrollScope).verticalScroll(dlgScrollState).padding(horizontal=14.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                 // ——— 1. إلى ———
                 HandoverFormSection(text("إلى","To"),Icons.Default.Person,HandoverTeal){
                     if(editing!=null) Row(verticalAlignment=Alignment.CenterVertically){

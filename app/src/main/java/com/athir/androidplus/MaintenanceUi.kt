@@ -883,11 +883,12 @@ internal fun selectablePumpOptions(options:List<Pair<String,String>>,assets:List
     var serial by remember(key){mutableStateOf(assetField(a,"serial_number"))}
     var barcode by remember(key){mutableStateOf(assetField(a,"barcode"))}
     var notes by remember(key){mutableStateOf(assetField(a,"notes"))}
+    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){dlgScrollFocus.requestFocus()}
     AlertDialog(
         onDismissRequest=onDismiss,containerColor=dialogSurface(),
         title={Text(text("تعديل الأصل","Edit asset"))},
         text={DialogNoticeHost();
-            Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Column(Modifier.fillMaxWidth().heightIn(max=560.dp).focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState,dlgScrollScope).verticalScroll(dlgScrollState),verticalArrangement=Arrangement.spacedBy(8.dp)){
                 Text("${text("الرمز","Code")}: ${a.optString("asset_code")} · ${text("ثابت لا يتغير","fixed")}",fontSize=12.sp,color=Muted)
                 FormField(text("اسم الأصل","Asset name"),name,{name=it})
                 FormField(text("الموقع","Site"),site,{site=it})
@@ -1109,11 +1110,15 @@ internal fun MaintenanceInsights(
     selectedEmployee?.let { employee ->
         val employeeRows = logs.filter { it.person.ifBlank { text("غير محدد", "Unassigned") } == employee }
             .sortedByDescending { logDateKey(it.raw) }
+        val empScrollState = rememberScrollState()
+        val empScrollFocus = remember { FocusRequester() }
+        val empScrollScope = rememberCoroutineScope()
+        LaunchedEffect(Unit) { empScrollFocus.requestFocus() }
         AlertDialog(
             onDismissRequest = { selectedEmployee = null },containerColor=dialogSurface(),
             title = { Text(employee) },
             text = {DialogNoticeHost();
-                Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).focusRequester(empScrollFocus).focusable().windowsSmoothScroll(empScrollState, empScrollScope).verticalScroll(empScrollState), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val completed = employeeRows.count { it.status.equals("Completed", true) }
                     val ratings = employeeRows.map { it.raw.optInt("rating", 0) }.filter { it > 0 }
                     Text(text("${employeeRows.size} أعمال · $completed مكتملة${if (ratings.isNotEmpty()) " · التقييم ${String.format("%.1f", ratings.average())}" else ""}", "${employeeRows.size} works · $completed completed${if (ratings.isNotEmpty()) " · average rating ${String.format("%.1f", ratings.average())}" else ""}"), fontSize = 12.sp, color = Color.Gray)
@@ -1671,6 +1676,7 @@ internal fun pumpPartsSummary(arr: JSONArray?): String {
     onSaveExtras:(List<HelperPartName>)->Unit, onSave:(JSONObject)->Unit
 ){
     val ctx=LocalContext.current; val raw=initial?.raw
+    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){dlgScrollFocus.requestFocus()}
     var pump by remember(initial){mutableStateOf(raw?.optString("pump",raw.optString("assetCode"))?.takeIf(String::isNotBlank)?:pumpOptions.firstOrNull()?.first.orEmpty())}
     var type by remember(initial){mutableStateOf(raw?.optString("workType")?.takeIf(String::isNotBlank)?:typeOptions.firstOrNull()?.first.orEmpty())}
     var details by remember(initial){mutableStateOf(raw?.optString("workDetails",raw.optString("notes"))?:"")}
@@ -1819,7 +1825,7 @@ internal fun pumpPartsSummary(arr: JSONArray?): String {
     AlertDialog(onDismissRequest=onDismiss,
         modifier=Modifier.widthIn(max=440.dp), shape=RoundedCornerShape(22.dp), containerColor=dialogSurface(), tonalElevation=6.dp,
         title={Row(Modifier.fillMaxWidth().padding(top=3.dp),verticalAlignment=Alignment.CenterVertically){Box(Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(Blue.copy(alpha=.10f)),contentAlignment=Alignment.Center){Icon(SvgIcons.Wrench,null,tint=Blue)};Column(Modifier.weight(1f).padding(horizontal=9.dp)){Text(text(if(initial==null)"تسجيل عمل صيانة" else "تعديل سجل الصيانة",if(initial==null)"Log maintenance" else "Edit maintenance record"),fontWeight=FontWeight.ExtraBold,color=Blue,fontSize=16.sp);Text(text("أدخل التفاصيل الأساسية للعمل","Enter the work details"),fontSize=10.sp,color=Muted)};TextButton(onClick=onDismiss,contentPadding=PaddingValues(horizontal=8.dp,vertical=4.dp)){Text("×",fontSize=22.sp,color=Muted)}}},
-        text={DialogNoticeHost();Column(Modifier.fillMaxWidth().heightIn(max=570.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(7.dp)){
+        text={DialogNoticeHost();Column(Modifier.fillMaxWidth().heightIn(max=570.dp).focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState,dlgScrollScope).verticalScroll(dlgScrollState),verticalArrangement=Arrangement.spacedBy(7.dp)){
             MaintenanceFormSection(text("بيانات العمل","Work details"),text("المعدة والتاريخ والحالة","Equipment, date and status"),HeadingEquipment,Icons.Default.CalendarMonth){
             OutlinedButton(onClick=::chooseDateTime,modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp)){Icon(Icons.Default.CalendarMonth,null);Spacer(Modifier.width(7.dp));Text(text("التاريخ والوقت: $dateText","Date & time: $dateText"))}
             SelectChoiceField(text("المعدة / المضخة","Equipment / pump"),pump,pumpOptions,text,onChoose={next->if(next!=pump){pump=next;pumpPartSel=emptySet();replacedPumpPartSel=emptySet()}})
@@ -2025,11 +2031,12 @@ internal fun pumpPartsSummary(arr: JSONArray?): String {
         uiTick(); similarHistoryOpen=false
         showAppToast(text("تمت التعبئة من السجل السابق — راجع القطع والكميات قبل الحفظ","Filled from the previous record — review parts and quantities before saving"))
     }
+    val simScrollState=rememberScrollState();val simScrollFocus=remember{FocusRequester()};val simScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){simScrollFocus.requestFocus()}
     if(similarHistoryOpen) AlertDialog(
         onDismissRequest={similarHistoryOpen=false},
         shape=RoundedCornerShape(24.dp),containerColor=dialogSurface(),
         title={Column(verticalArrangement=Arrangement.spacedBy(3.dp)){Text(text("سجلات هذه المعدة","Records for this equipment"),fontWeight=FontWeight.ExtraBold,fontSize=17.sp,color=Teal);Text(text("${previousEquipmentLogs.size} سجلًا، الأحدث أولًا — «تعبئة» تنسخ العمل كقالب","${previousEquipmentLogs.size} records, newest first — “Fill” reuses one as a template"),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)}},
-        text={DialogNoticeHost();Column(Modifier.fillMaxWidth().heightIn(max=500.dp).verticalScroll(rememberScrollState())){
+        text={DialogNoticeHost();Column(Modifier.fillMaxWidth().heightIn(max=500.dp).focusRequester(simScrollFocus).focusable().windowsSmoothScroll(simScrollState,simScrollScope).verticalScroll(simScrollState)){
             previousEquipmentLogs.forEachIndexed { i, prev ->
                 if(i>0) HorizontalDivider(color=Teal.copy(alpha=.12f))
                 Row(Modifier.fillMaxWidth().padding(vertical=9.dp),verticalAlignment=Alignment.CenterVertically){
@@ -2046,13 +2053,14 @@ internal fun pumpPartsSummary(arr: JSONArray?): String {
         confirmButton={TextButton(onClick={similarHistoryOpen=false}){Text(text("إغلاق","Close"))}}
     )
     if(helperOpen) PartNameHelperDialog(text,inventoryItems,extras,onExtrasChanged=::saveExtraNames,onSelect={name->details=if(details.isBlank())name else details.trimEnd()+"\n"+name;helperOpen=false},onDismiss={helperOpen=false})
+    val partsListState=rememberLazyListState();val partsListFocus=remember{FocusRequester()};val partsListScope=rememberCoroutineScope();LaunchedEffect(Unit){partsListFocus.requestFocus()}
     if (partsPickerOpen) AlertDialog(
         onDismissRequest = { partsPickerOpen = false },containerColor=dialogSurface(),
         title = { Text(text("اختيار قطع من المخزون", "Select inventory parts")) },
         text = {DialogNoticeHost();
             Column(Modifier.fillMaxWidth().heightIn(max = 460.dp)) {
                 OutlinedTextField(partsQuery, { partsQuery = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(text("ابحث باسم القطعة", "Search parts")) }, leadingIcon = { Icon(SvgIcons.Search, null) })
-                LazyColumn(Modifier.weight(1f, true), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                LazyColumn(state = partsListState, modifier = Modifier.weight(1f, true).focusRequester(partsListFocus).focusable().windowsSmoothListScroll(partsListState, partsListScope), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(inventoryItems.filter { (partsQuery.isBlank() || it.ar.contains(partsQuery, true) || it.en.contains(partsQuery, true)) && it.qty > 0 }) { item ->
                         val quantity = partsDraft[item.id] ?: 0
                         Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -2089,6 +2097,7 @@ internal fun pumpPartsSummary(arr: JSONArray?): String {
         val base=inventory.map{HelperPartName(it.ar,it.en)}+extras
         base.filter{(it.ar+" "+it.en).lowercase(Locale.ROOT).contains(q)}.mapNotNull{pair->(if(lang=="en")pair.en.ifBlank{pair.ar}else pair.ar.ifBlank{pair.en}).takeIf{it.isNotBlank()}?.let{pair to it}}
     }
+    val helperListState=rememberLazyListState();val helperListFocus=remember{FocusRequester()};val helperListScope=rememberCoroutineScope();LaunchedEffect(Unit){helperListFocus.requestFocus()}
     AlertDialog(onDismissRequest=onDismiss,containerColor=dialogSurface(),title={Text(text("مساعد أسماء القطع","Part-name helper"))},
         text={DialogNoticeHost();Column(Modifier.fillMaxWidth().heightIn(max=520.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(text("ابحث بالعربية أو الإنجليزية، ثم أضف الاسم لتفاصيل العمل.","Search Arabic or English, then insert a name into the work details."),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -2102,7 +2111,7 @@ internal fun pumpPartsSummary(arr: JSONArray?): String {
                     }
                 },enabled=ar.isNotBlank()||en.isNotBlank()){Text(text(if(editing>=0)"حفظ" else "إضافة",if(editing>=0)"Save" else "Add"))}}}}
             }
-            LazyColumn(Modifier.weight(1f,true),verticalArrangement=Arrangement.spacedBy(5.dp)){
+            LazyColumn(state = helperListState, modifier = Modifier.weight(1f,true).focusRequester(helperListFocus).focusable().windowsSmoothListScroll(helperListState, helperListScope),verticalArrangement=Arrangement.spacedBy(5.dp)){
                 if(rows.isEmpty())item{Text(text("لا توجد أسماء مطابقة","No matching names"),Modifier.padding(16.dp),color=MaterialTheme.colorScheme.onSurfaceVariant)}
                 items(rows.size){index->val (pair,display)=rows[index];val extraIndex=extras.indexOf(pair)
                     Card(colors=CardDefaults.cardColors(containerColor=formCardSurface())) { Row(Modifier.fillMaxWidth().padding(horizontal=9.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically){Text(display,Modifier.weight(1f).clickable{onSelect(display)}.padding(vertical=10.dp),fontWeight=FontWeight.Medium);if(extraIndex>=0){IconButton(onClick={editing=extraIndex;ar=pair.ar;en=pair.en;editor=true}){Icon(SvgIcons.Edit,null)};IconButton(onClick={confirmDelete=extraIndex}){Icon(SvgIcons.Trash,null,tint=Color(0xFFB3261E))}}else IconButton(onClick={onSelect(display)}){Icon(SvgIcons.Plus,null,tint=Blue)}} }
@@ -2125,4 +2134,4 @@ internal suspend fun persistHelperExtras(session:Session,items:List<HelperPartNa
     val response=Api.request("/maintenance",session=session);val data=response.optJSONObject("data")?:JSONObject();val map=data.optJSONObject("partNameHelperExtrasByUser")?:JSONObject();val a=JSONArray();items.forEach{a.put(JSONObject().put("ar",it.ar).put("en",it.en))};map.put(session.username,a);data.put("partNameHelperExtrasByUser",map).put("partNameHelperExtras",a).put("maintenanceTimestamp",System.currentTimeMillis());Api.request("/maintenance","PUT",JSONObject().put("data",data),session)
 }
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable internal fun AssetDialog(text:(String,String)->String,onDismiss:()->Unit,onSave:(JSONObject)->Unit){var name by remember{mutableStateOf("")};var code by remember{mutableStateOf("")};var site by remember{mutableStateOf("")};var notes by remember{mutableStateOf("")};AlertDialog(onDismissRequest=onDismiss,containerColor=dialogSurface(),title={Text(text("إضافة أصل","Add asset"))},text={DialogNoticeHost();Column(verticalArrangement=Arrangement.spacedBy(8.dp)){FormField(text("اسم الأصل","Asset name"),name,{name=it});FormField(text("الرمز","Asset code"),code,{code=it});FormField(text("الموقع","Site"),site,{site=it});FormField(text("ملاحظات","Notes"),notes,{notes=it})}},confirmButton={TextButton(onClick={if(name.isNotBlank()&&code.isNotBlank())onSave(JSONObject().put("name",name).put("asset_code",code).put("site",site).put("notes",notes))}){Text(text("حفظ","Save"))}},dismissButton={TextButton(onClick=onDismiss){Text(text("إلغاء","Cancel"))}})}
+@Composable internal fun AssetDialog(text:(String,String)->String,onDismiss:()->Unit,onSave:(JSONObject)->Unit){var name by remember{mutableStateOf("")};var code by remember{mutableStateOf("")};var site by remember{mutableStateOf("")};var notes by remember{mutableStateOf("")};val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){dlgScrollFocus.requestFocus()};AlertDialog(onDismissRequest=onDismiss,containerColor=dialogSurface(),title={Text(text("إضافة أصل","Add asset"))},text={DialogNoticeHost();Column(Modifier.fillMaxWidth().heightIn(max=560.dp).focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState,dlgScrollScope).verticalScroll(dlgScrollState),verticalArrangement=Arrangement.spacedBy(8.dp)){FormField(text("اسم الأصل","Asset name"),name,{name=it});FormField(text("الرمز","Asset code"),code,{code=it});FormField(text("الموقع","Site"),site,{site=it});FormField(text("ملاحظات","Notes"),notes,{notes=it})}},confirmButton={TextButton(onClick={if(name.isNotBlank()&&code.isNotBlank())onSave(JSONObject().put("name",name).put("asset_code",code).put("site",site).put("notes",notes))}){Text(text("حفظ","Save"))}},dismissButton={TextButton(onClick=onDismiss){Text(text("إلغاء","Cancel"))}})}

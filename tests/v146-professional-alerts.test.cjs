@@ -111,7 +111,7 @@ test('1.0.146 entry form uses Maintenance form sections + 14dp inputs (Maintenan
   assert.match(a,/MaintenanceFormSection\(text\("التاريخ والوقت",[\s\S]*?HeadingDate,Icons\.Default\.CalendarMonth\)/);
   assert.match(a,/MaintenanceFormSection\(text\("الموقع",[\s\S]*?HeadingLocation,Icons\.Default\.Place\)/);
   assert.match(a,/MaintenanceFormSection\(text\("التذكير",[\s\S]*?HeadingStatus,Icons\.Default\.NotificationsActive\)/);
-  assert.match(a,/Modifier\.fillMaxWidth\(\)\.heightIn\(max=570\.dp\)\.verticalScroll/);
+  assert.match(a,/Modifier\.fillMaxWidth\(\)\.heightIn\(max=570\.dp\)\.focusRequester\(dlgScrollFocus\)\.focusable\(\)\.windowsSmoothScroll\(dlgScrollState, dlgScrollScope\)\.verticalScroll\(dlgScrollState\)/);
   const ed=a.slice(a.indexOf('fun AgendaEditorDialog('),a.indexOf('fun AgendaDaySection('));
   assert.doesNotMatch(ed,/RoundedCornerShape\(12\.dp\)/);
   assert.match(ed,/shape = RoundedCornerShape\(14\.dp\)/);

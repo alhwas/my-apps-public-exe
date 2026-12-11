@@ -1994,7 +1994,7 @@ internal fun AndroidPlusContent(prefs: android.content.SharedPreferences) {
                             fontKey=fontKey,fontOptions=fontOptions,onFont={k->
                                 if(english){englishFontKey=k;uiPrefs.edit().putString("fontKey_en",k).apply()}
                                 else{arabicFontKey=k;uiPrefs.edit().putString("fontKey_ar",k).putString("fontKey",k).apply()}
-                            })
+                            },onBack={handleBack()})
                     }
                     }
                     }

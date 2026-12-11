@@ -21,6 +21,6 @@ test('bell appears only when there is an unread alert; parts card only at alert 
   assert.match(m,/LocalAlertStore\.hasUnread\(ctx, FamilyParts\)/);});
 test('settings: uniform SVG rows and floating popups',()=>{const s=r('SettingsUi.kt');const k=r('SettingsKit.kt');
   const screen=s.slice(s.indexOf('fun SettingsScreen('),s.indexOf('fun InventoryUpdateCard('));
-  assert.doesNotMatch(screen,/Icons\.Default\./);assert.ok((screen.match(/SettingsItem\(SvgIcons\./g)||[]).length>=14);
+  assert.doesNotMatch(screen,/Icons\.Default\.(?!ArrowBack|ArrowForward)/);assert.ok(screen.includes('Icons.Default.ArrowBack')&&screen.includes('Icons.Default.ArrowForward'));assert.ok((screen.match(/SettingsItem\(SvgIcons\./g)||[]).length>=14);
   assert.match(screen,/visibleAlertFamilies\(\)\.forEachIndexed \{ i, fam ->/);assert.match(k,/fun NotificationFamilyPopup\(/);assert.match(k,/fun sendTestAlert\(/);
   assert.match(k,/DialogProperties\(usePlatformDefaultWidth = false\)/);assert.match(k,/DialogNoticeHost\(\);/);});

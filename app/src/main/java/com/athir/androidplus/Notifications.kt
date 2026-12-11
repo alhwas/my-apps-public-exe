@@ -452,6 +452,7 @@ internal fun MaintenanceNotificationDialog(
     val actualPulse=if(reduceMotion)1f else pulse
     val eventTitle=maintenanceNotificationTitle(alert.status,alert.type)
     val notificationLines=maintenanceNotificationLines(alert.assetType,alert.assetName,alert.status,alert.type,alert.sentAtMillis,alert.completionAtMillis)
+    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};val dlgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){dlgScrollFocus.requestFocus()}
     AlertDialog(
         onDismissRequest=onDismiss,
         icon={
@@ -464,7 +465,7 @@ internal fun MaintenanceNotificationDialog(
         },
         title={Text(eventTitle,color=accent,fontWeight=FontWeight.Bold)},
         text={DialogNoticeHost();
-            Column(Modifier.fillMaxWidth().heightIn(max=380.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+            Column(Modifier.fillMaxWidth().heightIn(max=380.dp).focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState,dlgScrollScope).verticalScroll(dlgScrollState),verticalArrangement=Arrangement.spacedBy(9.dp)) {
                 notificationLines.forEachIndexed { index,line ->
                     val icon=when(index){0->SvgIcons.Wrench;1->Icons.Default.Info;else->Icons.Default.Schedule}
                     NotificationDetailLine(icon,line,accent)

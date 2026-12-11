@@ -568,6 +568,10 @@ internal fun requestLocalAlert(intent: Intent?) {
             else text("حان الآن", "Happening now")
         }
     }
+    val dlgScrollState = rememberScrollState()
+    val dlgScrollFocus = remember { FocusRequester() }
+    val dlgScrollScope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { dlgScrollFocus.requestFocus() }
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
@@ -582,7 +586,7 @@ internal fun requestLocalAlert(intent: Intent?) {
             }
         },
         text = {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, dlgScrollScope).verticalScroll(dlgScrollState), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 if (alert.body.isNotBlank()) NotificationDetailLine(localAlertIconVector(alert.family), alert.body, accent)
                 if (countdown.isNotBlank()) NotificationDetailLine(Icons.Default.Schedule, countdown, accent)
                 if (alert.location.isNotBlank()) NotificationDetailLine(Icons.Default.Place, alert.location, accent)
@@ -604,6 +608,10 @@ internal fun requestLocalAlert(intent: Intent?) {
     alerts: List<StoredAlert>, english: Boolean, text: (String, String) -> String,
     onDismiss: () -> Unit, onSelect: (StoredAlert) -> Unit, onOpened: () -> Unit
 ) {
+    val dlgScrollState = rememberScrollState()
+    val dlgScrollFocus = remember { FocusRequester() }
+    val dlgScrollScope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { dlgScrollFocus.requestFocus() }
     LaunchedEffect(Unit) { onOpened() }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -613,7 +621,7 @@ internal fun requestLocalAlert(intent: Intent?) {
             if (alerts.isEmpty()) {
                 Text(text("لا تنبيهات جديدة.", "No new alerts."), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
-                Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, dlgScrollScope).verticalScroll(dlgScrollState), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     // 1.0.146: تجميع ملموم حسب النوع (المواعيد / العمل / الإجازة) داخل النافذة المنبثقة نفسها.
                     visibleAlertFamilies().forEach { fam ->
                     val group = alerts.filter { it.family == fam }
@@ -661,10 +669,14 @@ internal fun requestLocalAlert(intent: Intent?) {
     val locale = rotLocale(appEnglish)
     // 1.0.146: هيكل النافذة مثل نافذة الصيانة — أيقونة ولون نوع الموعد المختار + خيار الإغلاق.
     val kindAccent = agendaKindColor(kind)
+    val dlgScrollState = rememberScrollState()
+    val dlgScrollFocus = remember { FocusRequester() }
+    val dlgScrollScope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { dlgScrollFocus.requestFocus() }
     AlertDialog(onDismissRequest = onDismiss, shape = RoundedCornerShape(22.dp), containerColor = dialogSurface(), tonalElevation = 6.dp,
         title = {Row(Modifier.fillMaxWidth().padding(top=3.dp),verticalAlignment=Alignment.CenterVertically){Box(Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(kindAccent.copy(alpha=.10f)),contentAlignment=Alignment.Center){Icon(agendaKindIcon(kind),null,tint=kindAccent)};Column(Modifier.weight(1f).padding(horizontal=9.dp)){Text(if (existing == null) text("موعد أو ملاحظة جديدة", "New appointment or note") else text("تعديل", "Edit"),fontWeight=FontWeight.ExtraBold,color=kindAccent,fontSize=16.sp);Text(text("أدخل تفاصيل الموعد","Enter appointment details"),fontSize=10.sp,color=Muted)};TextButton(onClick=onDismiss,contentPadding=PaddingValues(horizontal=8.dp,vertical=4.dp)){Text("×",fontSize=22.sp,color=Muted)}}},
         text = {DialogNoticeHost();
-            Column(Modifier.fillMaxWidth().heightIn(max=570.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Column(Modifier.fillMaxWidth().heightIn(max=570.dp).focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, dlgScrollScope).verticalScroll(dlgScrollState), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 // 1.0.146: أقسام بنمط نموذج الصيانة (MaintenanceFormSection) — شريط ولون القسم وأيقونة، حقول مباشرة، خط فاصل بلون القسم.
                 MaintenanceFormSection(text("نوع الموعد","Appointment type"),text("اختر النوع ليظهر بلونه في التقويم","Pick a type; it shows in its own color in the calendar"),kindAccent,agendaKindIcon(kind)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { AgendaKinds.forEach { k -> FilterChip(kind == k, { kind = k }, label = { Text(agendaKindLabel(k), fontSize = 11.sp) }, leadingIcon = { Icon(agendaKindIcon(k), null, tint = agendaKindColor(k), modifier = Modifier.size(14.dp)) }) } }
@@ -753,6 +765,10 @@ internal fun requestLocalAlert(intent: Intent?) {
     val sub = if (dark) Color(0xFF94A3B8) else Muted
     val locale = rotLocale(appEnglish)
     val head = Brush.horizontalGradient(listOf(Color(0xFF0A2240), Color(0xFF1C4580)))
+    val dlgScrollState = rememberScrollState()
+    val dlgScrollFocus = remember { FocusRequester() }
+    val dlgScrollScope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { dlgScrollFocus.requestFocus() }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {DialogNoticeHost();
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             Row(Modifier.fillMaxWidth().background(head).statusBarsPadding().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -764,7 +780,7 @@ internal fun requestLocalAlert(intent: Intent?) {
             }
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 DiamondPatternBackground(dark = dark, modifier = Modifier.matchParentSize())
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.fillMaxSize().focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, dlgScrollScope).verticalScroll(dlgScrollState).navigationBarsPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     val shape = RoundedCornerShape(18.dp)
                     Column(Modifier.fillMaxWidth().clip(shape).background(if (dark) DarkSurface else Color.White).border(1.dp, if (dark) Color.White.copy(alpha = .08f) else Hairline, shape).padding(10.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -854,6 +870,9 @@ internal fun requestLocalAlert(intent: Intent?) {
             if (p.size == 3) LocalDate.of(if (p[2] < 100) 2000 + p[2] else p[2], p[1], p[0]) else null
         }.getOrNull()
     }
+    val dlgScrollState = rememberScrollState()
+    val dlgScrollFocus = remember { FocusRequester() }
+    val dlgScrollScope = rememberCoroutineScope()
     val agendaHits = remember(query, agenda) { if (query.length < 2) emptyList() else agenda.filter { it.title.contains(query, true) || it.note.contains(query, true) || it.date.contains(query) }.sortedByDescending { it.date }.take(40) }
     val recordHits = remember(query, records) { if (query.length < 2) emptyList() else records.filter { maintenanceSearchText(it).contains(query, true) }.take(40) }
     AlertDialog(onDismissRequest = onDismiss,
@@ -862,7 +881,7 @@ internal fun requestLocalAlert(intent: Intent?) {
             Column(Modifier.heightIn(max = 460.dp)) {
                 OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp), leadingIcon = { Icon(SvgIcons.Search, null) },
                     placeholder = { Text(text("موعد، ملاحظة، عمل صيانة، أو تاريخ 15/12/2026", "Appointment, note, work, or a date 15/12/2026"), fontSize = 12.sp) })
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 6.dp)) {
+                Column(Modifier.fillMaxWidth().heightIn(max = 380.dp).focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, dlgScrollScope).verticalScroll(dlgScrollState).padding(top = 6.dp)) {
                     asDate?.let { d -> Row(Modifier.fillMaxWidth().clickable { onPick(d) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.CalendarMonth, null, tint = RotationNightColor, modifier = Modifier.size(18.dp))
                         Text(text("الانتقال إلى ", "Go to ") + d.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", rotLocale(appEnglish))), Modifier.padding(horizontal = 8.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = ink)
