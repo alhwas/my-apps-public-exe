@@ -1,4 +1,7 @@
 package com.athir.androidplus
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -161,7 +164,7 @@ import org.json.JSONObject
                 AssistChip(onClick = { val t = ChecklistType(newChecklistId("group"), ""); lib = lib.copy(types = lib.types + t); selected = t.id }, label = { Text(text("مجموعة", "Group"), fontSize = 12.sp) }, leadingIcon = { Icon(SvgIcons.Plus, null, Modifier.size(16.dp), tint = SectionChecklist) })
             }
             if (status.isNotBlank()) Text(status, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Warning)
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val tplScrollState=rememberScrollState();val tplScrollFocus=remember{FocusRequester()};val tplScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(tplScrollFocus)};Column(Modifier.weight(1f).fillMaxWidth().focusRequester(tplScrollFocus).focusable().windowsSmoothScroll(tplScrollState,tplScrollScope).verticalScroll(tplScrollState), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val search: @Composable () -> Unit = {
                     OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp),
                         placeholder = { Text(text("ابحث عن موقع أو جزء", "Search a location or part"), fontSize = 13.sp) }, leadingIcon = { Icon(SvgIcons.Search, null, modifier = Modifier.size(18.dp)) },
