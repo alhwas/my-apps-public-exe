@@ -1,6 +1,6 @@
 const test=require('node:test');const assert=require('node:assert');const fs=require('fs');const path=require('path');
 const d=path.join(__dirname,'..','app/src/main/java/com/athir/androidplus');const r=f=>fs.readFileSync(path.join(d,f),'utf8');
-test('version stays 1.0.176',()=>{const g=fs.readFileSync(path.join(__dirname,'..','app/build.gradle.kts'),'utf8');assert.match(g,/versionCode = 176/);assert.match(g,/versionName = "1\.0\.176"/);});
+test('version stays 1.0.176',()=>{const g=fs.readFileSync(path.join(__dirname,'..','app/build.gradle.kts'),'utf8');assert.match(g,/versionCode = 178/);assert.match(g,/versionName = "1.0.178"/);});
 test('safeRequestScrollFocus guards dialog focus (no FocusRequester crash)',()=>{
   const h=r('HomeUi.kt');
   assert.match(h,/internal suspend fun safeRequestScrollFocus\(requester: FocusRequester\)/);

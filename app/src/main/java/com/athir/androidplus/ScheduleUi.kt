@@ -137,6 +137,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -528,7 +529,11 @@ internal fun schedKindIcon(kind: SchedKind, onLeave: Boolean = false): ImageVect
             }
             Box(Modifier.fillMaxWidth().weight(1f, fill = false)) {
                 DiamondPatternBackground(dark = dark, modifier = Modifier.matchParentSize())
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                val dlgScrollState = rememberScrollState()
+                val dlgScrollFocus = remember { FocusRequester() }
+                val dlgScrollScope = rememberCoroutineScope()
+                LaunchedEffect(Unit) { safeRequestScrollFocus(dlgScrollFocus) }
+                Column(Modifier.fillMaxWidth().focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, dlgScrollScope).verticalScroll(dlgScrollState).padding(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     if (isAdmin && myCode.isBlank()) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(text("استعراض:", "Preview:"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = sub)
                         RotationCodes.forEach { x ->
@@ -622,7 +627,11 @@ internal fun schedKindIcon(kind: SchedKind, onLeave: Boolean = false): ImageVect
             }
             Box(Modifier.fillMaxWidth().weight(1f, fill = false)) {
                 DiamondPatternBackground(dark = dark, modifier = Modifier.matchParentSize())
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                val dlgScrollState = rememberScrollState()
+                val dlgScrollFocus = remember { FocusRequester() }
+                val dlgScrollScope = rememberCoroutineScope()
+                LaunchedEffect(Unit) { safeRequestScrollFocus(dlgScrollFocus) }
+                Column(Modifier.fillMaxWidth().focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, dlgScrollScope).verticalScroll(dlgScrollState).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (cd != null) SchedSheet(dark) {
                         SchedInfoRow(Icons.Default.Schedule, schedKindColor(kind), text("أوقات اليوم", "Timing"), rotationDayNote(cd), dark)
                         when (kind) {
@@ -725,7 +734,11 @@ internal fun schedKindIcon(kind: SchedKind, onLeave: Boolean = false): ImageVect
             }
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 DiamondPatternBackground(dark = dark, modifier = Modifier.matchParentSize())
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                val dlgScrollState = rememberScrollState()
+                val dlgScrollFocus = remember { FocusRequester() }
+                val dlgScrollScope = rememberCoroutineScope()
+                LaunchedEffect(Unit) { safeRequestScrollFocus(dlgScrollFocus) }
+                Column(Modifier.fillMaxSize().focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, dlgScrollScope).verticalScroll(dlgScrollState).navigationBarsPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     SchedSheet(dark) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = { step(-1) }, modifier = Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .6f))) { Icon(Icons.Default.ChevronRight, text("الشهر السابق", "Previous month"), tint = ink) }
