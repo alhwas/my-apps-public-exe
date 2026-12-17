@@ -56,7 +56,7 @@ test('app wiring for hitch rotation',()=>{
   assert.match(sr,/RotationBlock\(at\(13, 18\), at\(14, 5, 30\), RotationPhase\.NIGHT\)/);
   assert.match(sr,/ZoneId\.of\("Asia\/Muscat"\)/);
   const m=r('MainActivity.kt');assert.equal((m.match(/\.put\("shiftCode",code\)/g)||[]).length,2);assert.match(m,/rotationBadge=\{ ShiftRotationTopBadge\(/);assert.match(m,/\.put\("codes", JSONObject\(codes\)\)/);
-  const h=r('HomeUi.kt');assert.match(h,/rotationBadge\(\)\n\s*TopIconButton\(if\(soundEnabled\)/);assert.doesNotMatch(h,/rotationSection\(\)/);assert.match(sr,/fun ShiftScheduleDialog\(/);assert.match(sr,/fun RotationMonthCalendar\(/);
+  const h=r('HomeUi.kt');assert.match(h,/rotationBadge\(\)\n\s*TopIconButton\(if\(soundEnabled\)/);assert.doesNotMatch(h,/rotationSection\(\)/);{const su=r('ScheduleUi.kt');assert.match(su,/fun ShiftScheduleDialog\(/);assert.match(su,/fun RibbonCalendar\(/)}
   const mu=r('MaintenanceUi.kt');assert.match(mu,/out\.put\("shiftCode",code\)\.put\("shiftPhase",ph\.key\)/);assert.match(mu,/RecordShiftTag\(entry\.raw\)/);assert.match(mu,/\.put\("rotationAnchor",rotationAnchorText\.trim\(\)\)/);
   assert.match(fs.readFileSync(path.join(__dirname,'..','app/build.gradle.kts'),'utf8'),/versionName = "1\.0\.1(?:38|39|4[0-9]|5[0-9]|[6-9][0-9])"/);
 });

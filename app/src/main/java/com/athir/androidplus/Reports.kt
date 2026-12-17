@@ -1,5 +1,4 @@
 package com.athir.androidplus
-import androidx.compose.foundation.focusable
 
 import android.Manifest
 import android.content.Context
@@ -195,7 +194,7 @@ import java.util.Locale
     val tech=summary.optJSONArray("technicians")?:JSONArray()
     val parts=summary.optJSONArray("parts")?:JSONArray()
     val assets=summary.optJSONArray("assets")?:JSONArray()
-    val repListState=rememberLazyListState();val repScrollFocus=remember{FocusRequester()};val repScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(repScrollFocus)};LazyColumn(state=repListState,modifier=Modifier.fillMaxSize().focusRequester(repScrollFocus).focusable().windowsSmoothListScroll(repListState,repScrollScope),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+    LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         item { Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){MaintenanceCardHeaderIcon(SvgIcons.Chart,Teal,44.dp);Column{Text(text("تقارير الصيانة","Maintenance reports"),fontSize=20.sp,fontWeight=FontWeight.Bold);Text(text("تقرير من السجلات المحمّلة للفترة المحددة","Report generated from loaded records for the selected period"),fontSize=12.sp,color=Muted)}} }
         // 1.0.174: ملخص الأسبوع (للإدارة والمراقبين) — يفتح نفس نافذة إشعار الأحد.
         if(Access.rules.admin||Access.rules.viewer) item {
@@ -442,101 +441,193 @@ internal fun fetchInventoryBitmap(url:String):Bitmap? = try {
     ImageCache.peekOrDisk(url,REPORT_IMAGE_PX)
 } catch(_:Exception){null}
 
-/** Loads photos on a background thread (with progress), then opens the print dialog on the main thread. */
-internal fun printInventoryReport(context:Context,items:List<Item>,english:Boolean,includeImages:Boolean,onProgress:(Int,Int)->Unit={_,_->},onReady:()->Unit={}) {
-    val handler=Handler(Looper.getMainLooper())
-    if(!includeImages||items.none{it.image.isNotBlank()}){ onReady(); startInventoryPrint(context,items,english,includeImages); return }
-    Thread {
-        try { preloadReportImages(items,REPORT_IMAGE_PX){d,t->handler.post{onProgress(d,t)}} } catch(_:Throwable){}
-        handler.post{ onReady(); try { startInventoryPrint(context,items,english,includeImages) } catch(_:Exception){} }
-    }.start()
+/** 1.0.177: حالة الصنف في التقارير — نفس حدود الشاشة (0–1 أحمر، 2–3 أصفر، 4+ أخضر). */
+internal fun inventoryReportStatus(qty:Int,english:Boolean):String = when {
+    qty<=0 -> if(english)"Out" else "نافد"
+    qty==1 -> if(english)"Critical" else "شبه نافد"
+    qty<=3 -> if(english)"Low" else "منخفض"
+    else -> if(english)"In stock" else "متوفر"
 }
 
-internal fun startInventoryPrint(context:Context,items:List<Item>,english:Boolean,includeImages:Boolean) {
-    val title=if(english)"النظام المتكامل-مخزن وصيانة inventory table" else "جدول مخزون النظام المتكامل-مخزن وصيانة"
-    val rowsPerPage=if(includeImages)9 else 17
-    val pageCount=maxOf(1,(items.size+rowsPerPage-1)/rowsPerPage)
-    val manager=context.getSystemService(Context.PRINT_SERVICE) as PrintManager
-    val adapter=object:PrintDocumentAdapter(){
-        private var attrs:PrintAttributes?=null
-        override fun onLayout(oldAttributes:PrintAttributes?,newAttributes:PrintAttributes?,cancellationSignal:CancellationSignal?,callback:LayoutResultCallback,extras:android.os.Bundle?){attrs=newAttributes;if(cancellationSignal?.isCanceled==true){callback.onLayoutCancelled();return};callback.onLayoutFinished(PrintDocumentInfo.Builder("androidplus-inventory.pdf").setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(pageCount).build(),true)}
-        override fun onWrite(pages:Array<PageRange>?,destination:ParcelFileDescriptor?,cancellationSignal:CancellationSignal?,callback:WriteResultCallback){
-            if(destination==null){callback.onWriteFailed(tr("تعذر فتح ملف الطباعة","Couldn't open the print file"));return}
-            val document=PrintedPdfDocument(context,attrs?:PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build())
-            try {
-                val wanted=pages?:arrayOf(PageRange.ALL_PAGES);val written=mutableListOf<PageRange>()
-                for(pageNo in 0 until pageCount){if(cancellationSignal?.isCanceled==true){callback.onWriteCancelled();return};if(wanted.none{pageNo in it.start..it.end})continue
-                    val page=document.startPage(PdfDocument.PageInfo.Builder(595,842,pageNo+1).create());val canvas=page.canvas
-                    val titlePaint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{color=android.graphics.Color.rgb(30,64,175);textSize=23f;typeface=android.graphics.Typeface.DEFAULT_BOLD;textAlign=android.graphics.Paint.Align.RIGHT}
-                    val body=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{color=android.graphics.Color.rgb(26,32,44);textSize=12f;textAlign=android.graphics.Paint.Align.RIGHT}
-                    val muted=android.graphics.Paint(body).apply{color=android.graphics.Color.rgb(100,116,139);textSize=9f}
-                    val blue=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{color=android.graphics.Color.rgb(59,130,246);strokeWidth=2f}
-                    canvas.drawText(title,530f,58f,titlePaint);canvas.drawText(if(english)"${items.size} loaded items · page ${pageNo+1}/$pageCount" else "${items.size} صنفاً محمّلاً · صفحة ${pageNo+1} من $pageCount",530f,82f,muted);canvas.drawLine(55f,100f,540f,100f,blue)
-                    val first=pageNo*rowsPerPage;val last=minOf(items.size,first+rowsPerPage)
-                    for(i in first until last){
-                        val item=items[i];val rowHeight=if(includeImages)80f else 42f;val top=108f+(i-first)*rowHeight
-                        val fill=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{color=if(i%2==0)android.graphics.Color.rgb(239,246,255) else android.graphics.Color.WHITE}
-                        canvas.drawRoundRect(55f,top,540f,top+rowHeight-4f,7f,7f,fill)
-                        val name=if(english&&item.en.isNotBlank())item.en else item.ar.ifBlank{item.en}
-                        val catColor=when{item.qty>=4->android.graphics.Color.rgb(22,163,74);item.qty in 2..3->android.graphics.Color.rgb(202,138,4);else->android.graphics.Color.rgb(220,38,38)}
-                        val stripePaint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{color=catColor};canvas.drawRoundRect(55f,top,62f,top+rowHeight-4f,3f,3f,stripePaint)
-                        body.color=android.graphics.Color.rgb(15,23,42);body.isFakeBoldText=true
-                        if(includeImages){
-                            val bitmap=item.image.takeIf{it.isNotBlank()}?.let(::fetchInventoryBitmap)
-                            if(bitmap!=null){val dst=android.graphics.RectF(70f,top+7f,134f,top+71f);canvas.drawBitmap(bitmap,centerCropRect(bitmap),dst,android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG))}
-                            else {val ph=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{color=android.graphics.Color.rgb(219,234,254)};canvas.drawRoundRect(70f,top+7f,134f,top+71f,8f,8f,ph)}
-                            val qtyPaint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{color=catColor;textSize=30f;typeface=android.graphics.Typeface.DEFAULT_BOLD;textAlign=android.graphics.Paint.Align.CENTER};canvas.drawText(item.qty.toString(),175f,top+49f,qtyPaint)
-                            val nm=fitReportText(body,name,525f-215f,19f,12f);canvas.drawText(nm,525f,top+34f,body)
-                            muted.textSize=13f;muted.textAlign=android.graphics.Paint.Align.RIGHT;canvas.drawText("${if(english)"Min" else "الحد"}: ${item.min}",525f,top+58f,muted)
-                        } else {
-                            val nm=fitReportText(body,name,525f-300f,17f,11f);canvas.drawText(nm,525f,top+27f,body)
-                            body.textSize=16f;val qp=android.graphics.Paint(body).apply{color=catColor;textSize=20f;textAlign=android.graphics.Paint.Align.CENTER};canvas.drawText(item.qty.toString(),255f,top+27f,qp)
-                            muted.textSize=12f;muted.textAlign=android.graphics.Paint.Align.RIGHT;canvas.drawText("${if(english)"Min" else "الحد"}: ${item.min}",215f,top+27f,muted)
-                            if(item.barcode.isNotBlank()){muted.textAlign=android.graphics.Paint.Align.LEFT;muted.textSize=11f;canvas.drawText(item.barcode.take(14),70f,top+27f,muted)}
-                        }
-                    }
-                    document.finishPage(page);written.add(PageRange(pageNo,pageNo))
-                }
-                FileOutputStream(destination.fileDescriptor).use{document.writeTo(it)};callback.onWriteFinished(written.toTypedArray())
-            }catch(e:Exception){callback.onWriteFailed(e.localizedMessage?:tr("تعذرت طباعة تقرير المخزون","Couldn't print the inventory report"))}finally{document.close()}
+/** صورة مصغّرة مضمّنة (data URI) من الصور المحفوظة في الجهاز فقط — الطباعة لا تنتظر الإنترنت. */
+internal fun inventoryThumbDataUri(url:String):String? = try {
+    val src=url.takeIf{it.isNotBlank()}?.let(::fetchInventoryBitmap)
+    if(src==null) null else {
+        val side=120;val thumb=Bitmap.createBitmap(side,side,Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(thumb).drawBitmap(src,centerCropRect(src),android.graphics.Rect(0,0,side,side),android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG))
+        val out=java.io.ByteArrayOutputStream();thumb.compress(Bitmap.CompressFormat.JPEG,82,out);thumb.recycle()
+        "data:image/jpeg;base64,"+java.util.Base64.getEncoder().encodeToString(out.toByteArray())
+    }
+} catch(_:Throwable){null}
+
+/** تقرير المخزون للطباعة/PDF: ترويسة + مؤشرات + جدول مرقّم مقسّم بحسب الحالة (رأس الجدول يتكرر في كل صفحة). */
+internal fun buildInventoryReportHtml(items:List<Item>,english:Boolean,includeImages:Boolean,preparedBy:String):String {
+    fun t(ar:String,en:String)=if(english)en else ar
+    val now=java.time.LocalDateTime.now()
+    val issued="${now.dayOfMonth}/${now.monthValue}/${now.year} ${"%02d:%02d".format(Locale.US,now.hour,now.minute)}"
+    val groups=items.groupBy{inventoryStockGroup(it.qty)}
+    val out=items.count{it.qty<=1};val low=items.count{it.qty in 2..3}
+    val cols=if(includeImages)7 else 6
+    val sb=StringBuilder()
+    sb.append("""<!DOCTYPE html><html lang='${if(english)"en" else "ar"}' dir='${if(english)"ltr" else "rtl"}'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width'>
+<style>
+@page{size:A4;margin:11mm 10mm}
+*{box-sizing:border-box}body{font-family:'Noto Naskh Arabic','Noto Sans Arabic','Segoe UI',sans-serif;color:#0F172A;margin:0;font-size:11.5px;line-height:1.45}
+.hero{background:linear-gradient(120deg,#1E3A8A,#2563EB);color:#fff;border-radius:14px;padding:14px 18px;margin-bottom:10px;display:flex;align-items:center;gap:14px}
+.hero h1{margin:0;font-size:21px}.hero .sub{opacity:.9;font-size:11.5px;margin-top:2px}.hero .meta{margin-inline-start:auto;font-size:10.5px;opacity:.95;text-align:end;line-height:1.6}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px}
+.kpi{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:7px 6px;text-align:center}
+.kv{font-size:19px;font-weight:800}.kl{font-size:10.5px;color:#475569;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:11px}
+thead{display:table-header-group}
+th{background:#1E40AF;color:#fff;padding:6px 6px;font-weight:700;text-align:center;font-size:10.5px}
+th.name{text-align:start}
+td{padding:5px 6px;border-bottom:1px solid #E8EEF5;vertical-align:middle;text-align:center}
+td.name{text-align:start}
+tr{page-break-inside:avoid}
+tbody tr.row:nth-child(even) td{background:#F8FBFF}
+tr.grp td{background:#F1F5F9;font-weight:800;font-size:11px;text-align:start;padding:6px 8px;border-bottom:2px solid}
+.n{color:#64748B;font-size:10px}
+.en{color:#64748B;font-size:10px}
+.bc{font-family:monospace;color:#334155;font-size:10px;direction:ltr}
+.q{font-size:15px;font-weight:800}
+.ph{width:38px;height:38px;border-radius:7px;object-fit:cover;display:block;margin:auto;background:#E2E8F0}
+.tag{display:inline-block;border-radius:20px;padding:1px 9px;font-size:9.5px;font-weight:700}
+.s0{background:#FEE2E2;color:#B91C1C}.s1{background:#FEF3C7;color:#92400E}.s2{background:#DCFCE7;color:#166534}
+.foot{margin-top:12px;padding-top:6px;border-top:1px solid #E2E8F0;font-size:9.5px;color:#94A3B8;display:flex;justify-content:space-between}
+</style></head><body>""")
+    sb.append("<div class='hero'><div><h1>${t("تقرير المخزون","Inventory report")}</h1><div class='sub'>${reportEsc(t("النظام المتكامل – مخزن وصيانة","Integrated system – inventory & maintenance"))}</div></div>")
+    sb.append("<div class='meta'>${t("أعدّه","Prepared by")}: <b>${reportEsc(preparedBy.ifBlank{"—"})}</b><br>${t("تاريخ الإصدار","Issued")}: <b>$issued</b></div></div>")
+    fun kpi(label:String,v:String,color:String)="<div class='kpi'><div class='kv' style='color:$color'>$v</div><div class='kl'>${reportEsc(label)}</div></div>"
+    sb.append("<div class='kpis'>")
+    sb.append(kpi(t("الأصناف","Items"),items.size.toString(),"#1E40AF"))
+    sb.append(kpi(t("إجمالي الكمية","Total quantity"),items.sumOf{it.qty}.toString(),"#0F172A"))
+    sb.append(kpi(t("منخفض","Low"),low.toString(),"#D97706"))
+    sb.append(kpi(t("نافد أو شبه نافد","Out / critical"),out.toString(),"#DC2626"))
+    sb.append("</div>")
+    sb.append("<table><thead><tr><th style='width:26px'>#</th>")
+    if(includeImages) sb.append("<th style='width:50px'>${t("صورة","Photo")}</th>")
+    sb.append("<th class='name'>${t("الصنف","Item")}</th><th style='width:92px'>${t("الباركود","Barcode")}</th><th style='width:52px'>${t("الكمية","Qty")}</th><th style='width:52px'>${t("الحد الأدنى","Min")}</th><th style='width:72px'>${t("الحالة","Status")}</th></tr></thead><tbody>")
+    var n=0
+    listOf(0 to (t("أحمر · نافد أو شبه نافد","Red · out or critical") to "#DC2626"),1 to (t("أصفر · كمية محدودة","Yellow · low") to "#D97706"),2 to (t("أخضر · متوفر","Green · in stock") to "#16A34A")).forEach { (g,meta) ->
+        val rows=groups[g].orEmpty(); if(rows.isEmpty()) return@forEach
+        sb.append("<tr class='grp'><td colspan='$cols' style='border-color:${meta.second};color:${meta.second}'>${reportEsc(meta.first)} (${rows.size})</td></tr>")
+        rows.forEach { item ->
+            n++
+            val main=if(english&&item.en.isNotBlank())item.en else item.ar.ifBlank{item.en}
+            val second=if(english) item.ar.takeIf{it.isNotBlank()&&it!=main} else item.en.takeIf{it.isNotBlank()&&it!=main}
+            val color=when(g){0->"#DC2626";1->"#D97706";else->"#16A34A"}
+            sb.append("<tr class='row'><td class='n'>$n</td>")
+            if(includeImages){ val img=inventoryThumbDataUri(item.image); sb.append("<td>${if(img!=null)"<img class='ph' src='$img'>" else "<div class='ph'></div>"}</td>") }
+            sb.append("<td class='name'><b>${reportEsc(main)}</b>${second?.let{"<div class='en'>${reportEsc(it)}</div>"}?:""}</td>")
+            sb.append("<td><span class='bc'>${reportEsc(item.barcode.ifBlank{"—"})}</span></td>")
+            sb.append("<td class='q' style='color:$color'>${item.qty}</td><td>${item.min}</td><td><span class='tag s$g'>${reportEsc(inventoryReportStatus(item.qty,english))}</span></td></tr>")
         }
     }
-    manager.print(title,adapter,PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).setResolution(PrintAttributes.Resolution("androidplus","النظام المتكامل-مخزن وصيانة",300,300)).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build())
+    if(items.isEmpty()) sb.append("<tr><td colspan='$cols' class='n'>${t("لا توجد أصناف","No items")}</td></tr>")
+    sb.append("</tbody></table>")
+    sb.append("<div class='foot'><span>${reportEsc(t("أُنشئ من بيانات المخزون المحفوظة في التطبيق","Generated from the inventory saved in the app"))}</span><span>${items.size} ${t("صنف","items")} · $issued</span></div></body></html>")
+    return sb.toString()
+}
+
+/** Loads cached photos on a background thread (with progress), builds the HTML report, then opens the print dialog on the main thread. */
+internal fun printInventoryReport(context:Context,items:List<Item>,english:Boolean,includeImages:Boolean,preparedBy:String="",onProgress:(Int,Int)->Unit={_,_->},onReady:()->Unit={}) {
+    val handler=Handler(Looper.getMainLooper())
+    val job=if(english)"Inventory report" else "تقرير المخزون"
+    Thread {
+        val html=try {
+            if(includeImages) preloadReportImages(items,REPORT_IMAGE_PX){d,t->handler.post{onProgress(d,t)}}
+            buildInventoryReportHtml(items,english,includeImages,preparedBy)
+        } catch(_:OutOfMemoryError){ buildInventoryReportHtml(items,english,false,preparedBy) }
+        handler.post{ onReady(); printHtmlReport(context,html,job) { msg -> Toast.makeText(context,msg,Toast.LENGTH_LONG).show() } }
+    }.start()
 }
 
 internal const val INVENTORY_IMAGE_PAGE_SIZE = 40
 // Photos are drawn ~112px wide; 320px is plenty and decodes/caches much faster than 640.
 internal const val REPORT_IMAGE_PX = 320
 
+/** 1.0.177: صورة التقرير بنفس تصميم تقرير الطباعة — ترويسة ومؤشرات وجدول بأعمدة. */
 internal fun renderInventoryImagePage(items:List<Item>,totalItems:Int,pageIndex:Int,english:Boolean,includeImages:Boolean):Bitmap {
+    val P=android.graphics.Paint.ANTI_ALIAS_FLAG
     val pageCount=((totalItems+INVENTORY_IMAGE_PAGE_SIZE-1)/INVENTORY_IMAGE_PAGE_SIZE).coerceAtLeast(1)
-    val pageItems=items.drop(pageIndex*INVENTORY_IMAGE_PAGE_SIZE).take(INVENTORY_IMAGE_PAGE_SIZE)
-    val width=1200;val rowHeight=if(includeImages)150 else 128;val header=320;val height=(header+pageItems.size*rowHeight+50).coerceAtLeast(700)
-    val bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);val canvas=android.graphics.Canvas(bitmap);canvas.drawColor(android.graphics.Color.rgb(244,248,253))
-    val paint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{color=android.graphics.Color.rgb(30,64,175);textSize=56f;typeface=android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD);textAlign=android.graphics.Paint.Align.RIGHT}
-    val body=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{color=android.graphics.Color.rgb(15,23,42);typeface=android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD);textAlign=android.graphics.Paint.Align.RIGHT}
-    val muted=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{color=android.graphics.Color.rgb(71,85,105);textAlign=android.graphics.Paint.Align.RIGHT}
-    val headerPaint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{color=android.graphics.Color.rgb(37,99,235)}
-    canvas.drawRoundRect(25f,20f,1175f,285f,34f,34f,headerPaint)
-    paint.color=android.graphics.Color.WHITE;canvas.drawText(if(english)"Mud Pump Inventory" else "مخزون مضخة الطين",1125f,98f,paint)
-    paint.textSize=36f;canvas.drawText(if(english)"$totalItems items · total quantity ${items.sumOf{it.qty}}" else "$totalItems صنفاً · إجمالي الكمية ${items.sumOf{it.qty}}",1125f,158f,paint)
-    paint.textSize=29f;canvas.drawText(if(english)"Page ${pageIndex+1} of $pageCount · items ${pageIndex*INVENTORY_IMAGE_PAGE_SIZE+1}–${pageIndex*INVENTORY_IMAGE_PAGE_SIZE+pageItems.size}" else "الصفحة ${pageIndex+1} من $pageCount · الأصناف ${pageIndex*INVENTORY_IMAGE_PAGE_SIZE+1}–${pageIndex*INVENTORY_IMAGE_PAGE_SIZE+pageItems.size}",1125f,208f,paint)
-    val now=java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US).format(Date());paint.textSize=25f;paint.typeface=android.graphics.Typeface.DEFAULT;canvas.drawText(now,1125f,250f,paint)
-    pageItems.forEachIndexed { index,item ->
-        val top=header+index*rowHeight;val bottom=(top+rowHeight-10).toFloat()
-        val color=when {item.qty>=4->android.graphics.Color.rgb(22,163,74);item.qty in 2..3->android.graphics.Color.rgb(234,179,8);else->android.graphics.Color.rgb(220,38,38)}
-        val card=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{this.color=android.graphics.Color.WHITE}
-        canvas.drawRoundRect(25f,top.toFloat(),1175f,bottom,22f,22f,card)
-        val stripe=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{this.color=color};canvas.drawRoundRect(25f,top.toFloat(),45f,bottom,8f,8f,stripe)
-        if(includeImages){val photo=item.image.takeIf{it.isNotBlank()}?.let(::fetchInventoryBitmap);if(photo!=null){val dst=android.graphics.RectF(62f,top+14f,174f,top+126f);canvas.drawBitmap(photo,centerCropRect(photo),dst,android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG))}else{val ph=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{this.color=android.graphics.Color.rgb(226,239,255)};canvas.drawRoundRect(62f,top+14f,174f,top+126f,16f,16f,ph)}}
-        val qtyX=if(includeImages)250f else 125f;val leftLimit=qtyX+75f
-        val rawName=if(english&&item.en.isNotBlank())item.en else item.ar.ifBlank{item.en}
-        val nameText=fitReportText(body,rawName,1138f-leftLimit,42f,28f);canvas.drawText(nameText,1138f,top+58f,body)
-        val state=when{item.qty>=4->if(english)"IN STOCK" else "متوفر";item.qty in 2..3->if(english)"LOW" else "منخفض";else->if(english)"OUT OF STOCK" else "نافد"}
-        val line2="$state · ${if(english)"Minimum" else "الحد"} ${item.min}${if(item.barcode.isNotBlank())" · ${item.barcode}" else ""}"
-        val l2=fitReportText(muted,line2,1138f-leftLimit,29f,20f);canvas.drawText(l2,1138f,top+104f,muted)
-        val q=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{this.color=color;textSize=64f;typeface=android.graphics.Typeface.DEFAULT_BOLD;textAlign=android.graphics.Paint.Align.CENTER};canvas.drawText(item.qty.toString(),qtyX,top+(rowHeight-10)/2f+22f,q)
+    val first=pageIndex*INVENTORY_IMAGE_PAGE_SIZE
+    val pageItems=items.drop(first).take(INVENTORY_IMAGE_PAGE_SIZE)
+    val W=1200;val M=30f;val rowH=if(includeImages)104 else 78;val headTop=380
+    val H=(headTop+64+pageItems.size*rowH+90).coerceAtLeast(720)
+    val bitmap=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);val c=android.graphics.Canvas(bitmap);c.drawColor(android.graphics.Color.WHITE)
+    val bold=android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD);val reg=android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.NORMAL)
+    // اتجاه الأعمدة: من اليمين بالعربي، ومن اليسار بالإنجليزي
+    fun x(fromStart:Float)=if(english)fromStart else W-fromStart
+    val alignStart=if(english)android.graphics.Paint.Align.LEFT else android.graphics.Paint.Align.RIGHT
+    val alignEnd=if(english)android.graphics.Paint.Align.RIGHT else android.graphics.Paint.Align.LEFT
+    fun paint(color:Int,size:Float,tf:android.graphics.Typeface=reg,align:android.graphics.Paint.Align=alignStart)=android.graphics.Paint(P).apply{this.color=color;textSize=size;typeface=tf;textAlign=align}
+    fun rgb(h:Long)=(0xFF000000L or h).toInt()
+    // ---- الترويسة ----
+    val hp=android.graphics.Paint(P).apply{shader=android.graphics.LinearGradient(0f,0f,W.toFloat(),0f,rgb(0x1E3A8A),rgb(0x2563EB),android.graphics.Shader.TileMode.CLAMP)}
+    c.drawRoundRect(M,24f,W-M,206f,30f,30f,hp)
+    c.drawText(if(english)"Inventory report" else "تقرير المخزون",x(70f),102f,paint(android.graphics.Color.WHITE,54f,bold))
+    c.drawText(if(english)"Integrated system – inventory & maintenance" else "النظام المتكامل – مخزن وصيانة",x(70f),150f,paint(rgb(0xDBEAFE),28f))
+    val now=java.text.SimpleDateFormat("yyyy-MM-dd  HH:mm",Locale.US).format(Date())
+    c.drawText(now,x(W-70f),102f,paint(android.graphics.Color.WHITE,27f,bold,alignEnd))
+    c.drawText(if(english)"Page ${pageIndex+1} of $pageCount" else "الصفحة ${pageIndex+1} من $pageCount",x(W-70f),150f,paint(rgb(0xDBEAFE),26f,reg,alignEnd))
+    // ---- المؤشرات ----
+    val kpis=listOf(
+        (if(english)"Items" else "الأصناف") to (totalItems.toString() to rgb(0x1E40AF)),
+        (if(english)"Total quantity" else "إجمالي الكمية") to (items.sumOf{it.qty}.toString() to rgb(0x0F172A)),
+        (if(english)"Low" else "منخفض") to (items.count{it.qty in 2..3}.toString() to rgb(0xD97706)),
+        (if(english)"Out / critical" else "نافد أو شبه نافد") to (items.count{it.qty<=1}.toString() to rgb(0xDC2626)))
+    val gap=14f;val kw=(W-2*M-3*gap)/4f
+    kpis.forEachIndexed { i,(label,v) ->
+        val l=x(M+i*(kw+gap)).let{ if(english) it else it-kw }
+        c.drawRoundRect(l,228f,l+kw,350f,20f,20f,android.graphics.Paint(P).apply{color=rgb(0xF8FAFC)})
+        c.drawRoundRect(l,228f,l+kw,350f,20f,20f,android.graphics.Paint(P).apply{color=rgb(0xE2E8F0);style=android.graphics.Paint.Style.STROKE;strokeWidth=2f})
+        c.drawText(v.first,l+kw/2,292f,paint(v.second,46f,bold,android.graphics.Paint.Align.CENTER))
+        c.drawText(label,l+kw/2,330f,paint(rgb(0x475569),23f,bold,android.graphics.Paint.Align.CENTER))
     }
+    // ---- أعمدة الجدول (مسافات من بداية السطر) ----
+    val cNum=M+46f; val cPhoto=M+80f; val nameStart=if(includeImages)M+178f else M+96f
+    val cStatus=W-M-100f; val cMin=W-M-230f; val cQty=W-M-340f; val nameEnd=W-M-420f
+    c.drawRoundRect(M,headTop.toFloat(),W-M,headTop+56f,14f,14f,android.graphics.Paint(P).apply{color=rgb(0x1E40AF)})
+    val th=paint(android.graphics.Color.WHITE,24f,bold,android.graphics.Paint.Align.CENTER);val tY=headTop+37f
+    c.drawText("#",x(cNum),tY,th)
+    if(includeImages) c.drawText(if(english)"Photo" else "صورة",x(cPhoto+40f),tY,th)
+    c.drawText(if(english)"Item" else "الصنف",x(nameStart),tY,paint(android.graphics.Color.WHITE,24f,bold))
+    c.drawText(if(english)"Qty" else "الكمية",x(cQty),tY,th)
+    c.drawText(if(english)"Min" else "الحد",x(cMin),tY,th)
+    c.drawText(if(english)"Status" else "الحالة",x(cStatus),tY,th)
+    val line=android.graphics.Paint(P).apply{color=rgb(0xE8EEF5);strokeWidth=2f}
+    val nameP=paint(rgb(0x0F172A),30f,bold);val subP=paint(rgb(0x64748B),22f)
+    pageItems.forEachIndexed { i,item ->
+        val top=headTop+56f+i*rowH;val mid=top+rowH/2f
+        if(i%2==1) c.drawRect(M,top,W-M,top+rowH,android.graphics.Paint(P).apply{color=rgb(0xF8FBFF)})
+        c.drawLine(M,top+rowH,W-M,top+rowH,line)
+        val g=inventoryStockGroup(item.qty)
+        val col=when(g){0->rgb(0xDC2626);1->rgb(0xD97706);else->rgb(0x16A34A)}
+        c.drawText((first+i+1).toString(),x(cNum),mid+9f,paint(rgb(0x64748B),24f,reg,android.graphics.Paint.Align.CENTER))
+        if(includeImages){
+            val l=x(cPhoto).let{ if(english) it else it-80f };val r=android.graphics.RectF(l,mid-40f,l+80f,mid+40f)
+            val photo=item.image.takeIf{it.isNotBlank()}?.let(::fetchInventoryBitmap)
+            if(photo!=null){ c.save();c.clipPath(android.graphics.Path().apply{addRoundRect(r,14f,14f,android.graphics.Path.Direction.CW)});c.drawBitmap(photo,centerCropRect(photo),r,android.graphics.Paint(P or android.graphics.Paint.FILTER_BITMAP_FLAG));c.restore() }
+            else c.drawRoundRect(r,14f,14f,android.graphics.Paint(P).apply{color=rgb(0xE2E8F0)})
+        }
+        val main=if(english&&item.en.isNotBlank())item.en else item.ar.ifBlank{item.en}
+        val second=(if(english) item.ar.takeIf{it.isNotBlank()&&it!=main} else item.en.takeIf{it.isNotBlank()&&it!=main}).orEmpty()
+        val sub=listOf(second,item.barcode).filter{it.isNotBlank()}.joinToString("  ·  ")
+        val w=nameEnd-nameStart
+        c.drawText(fitReportText(nameP,main,w,30f,22f),x(nameStart),if(sub.isBlank())mid+11f else mid-4f,nameP)
+        if(sub.isNotBlank()) c.drawText(fitReportText(subP,sub,w,22f,17f),x(nameStart),mid+28f,subP)
+        c.drawText(item.qty.toString(),x(cQty),mid+14f,paint(col,40f,bold,android.graphics.Paint.Align.CENTER))
+        c.drawText(item.min.toString(),x(cMin),mid+10f,paint(rgb(0x475569),27f,reg,android.graphics.Paint.Align.CENTER))
+        val label=inventoryReportStatus(item.qty,english)
+        val tagBg=when(g){0->rgb(0xFEE2E2);1->rgb(0xFEF3C7);else->rgb(0xDCFCE7)};val tagFg=when(g){0->rgb(0xB91C1C);1->rgb(0x92400E);else->rgb(0x166534)}
+        val tp=paint(tagFg,22f,bold,android.graphics.Paint.Align.CENTER);val tw=tp.measureText(label)/2f+18f
+        c.drawRoundRect(x(cStatus)-tw,mid-20f,x(cStatus)+tw,mid+20f,20f,20f,android.graphics.Paint(P).apply{color=tagBg})
+        c.drawText(label,x(cStatus),mid+8f,tp)
+    }
+    val fy=headTop+56f+pageItems.size*rowH+50f
+    c.drawText(if(english)"Items ${first+1}–${first+pageItems.size} of $totalItems" else "الأصناف ${first+1}–${first+pageItems.size} من $totalItems",x(M+6f),fy,paint(rgb(0x94A3B8),22f))
+    c.drawText(if(english)"Integrated system" else "النظام المتكامل",x(W-M-6f),fy,paint(rgb(0x94A3B8),22f,reg,alignEnd))
     return bitmap
 }
 
@@ -585,7 +676,7 @@ internal fun saveInventoryImagePages(context:Context,items:List<Item>,english:Bo
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(text("معاينة تقرير المخزون","Inventory report preview"),Modifier.weight(1f),fontWeight=FontWeight.Bold,color=Color.White);TextButton(onClick=onDismiss){Text(text("إغلاق","Close"),color=Color.White)}}
                 Text(text("الصفحة ${page+1} من $pageCount · ${bitmap.width} × ${bitmap.height} px", "Page ${page+1} of $pageCount · ${bitmap.width} × ${bitmap.height} px"),fontSize=11.sp,color=Color.LightGray)
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){TextButton(onClick={onPage(page-1)},enabled=page>0){Text(text("السابق","Previous"),color=Color.White)};TextButton(onClick={onPage(page+1)},enabled=page+1<pageCount){Text(text("التالي","Next"),color=Color.White)}}
-                val imgScrollState=rememberScrollState();val imgScrollFocus=remember{FocusRequester()};val imgScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(imgScrollFocus)};Box(Modifier.weight(1f).fillMaxWidth().padding(vertical=8.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF020617)).focusRequester(imgScrollFocus).focusable().windowsSmoothScroll(imgScrollState,imgScrollScope).verticalScroll(imgScrollState),contentAlignment=Alignment.TopCenter){Image(bitmap.asImageBitmap(),contentDescription=text("معاينة صورة تقرير المخزون","Inventory report image preview"),modifier=Modifier.fillMaxWidth(),contentScale=ContentScale.FillWidth)}
+                Box(Modifier.weight(1f).fillMaxWidth().padding(vertical=8.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF020617)).verticalScroll(rememberScrollState()),contentAlignment=Alignment.TopCenter){Image(bitmap.asImageBitmap(),contentDescription=text("معاينة صورة تقرير المخزون","Inventory report image preview"),modifier=Modifier.fillMaxWidth(),contentScale=ContentScale.FillWidth)}
                 Button(onClick=onSave,modifier=Modifier.fillMaxWidth()){Icon(SvgIcons.Download,null);Spacer(Modifier.width(8.dp));Text(text("حفظ كل الصفحات إلى التنزيلات","Save all pages to Downloads"))}
             }
         }

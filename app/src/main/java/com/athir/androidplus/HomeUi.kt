@@ -140,14 +140,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.toArgb
@@ -231,56 +223,6 @@ import java.util.Locale
     }
 }
 
-/* 1.0.176/W: حدّ لعرض محتوى الشاشات الكبيرة في ويندوز فلا تمتدّ البطاقات والقوائم على الشاشة كلّها. */
-internal val WindowsContentMaxWidth = 1180.dp
-internal fun Modifier.windowsContentMaxWidth(): Modifier = this.widthIn(max = WindowsContentMaxWidth).fillMaxWidth()
-
-
-/*
- * 1.0.176/W: تمرير لين بالكيبورد داخل النوافذ — الأسهم وPageUp/PageDown وHome/End
- * بتحريك متحرك (animateScrollBy) بدل القفز الفوري، فتكون الاستجابة سلسة وسريعة.
- * يُلتقط في مرحلة onPreview قبل الحقول النصية، فلا تبتلع الحقول مفاتيح التمرير.
- */
-/*
- * 1.0.176/W fix: طلب التركيز من خارج نافذة الحوار يطلق
- * "FocusRequester is not initialized" لأن Modifier.focusRequester داخل
- * AlertDialog/Dialog لم يُرفق بعد عند تشغيل LaunchedEffect في المكوّن الأب.
- * هذا المساعد يلتقط الاستثناء ويعيد المحاولة حتى يُرفق المُعدِّل داخل النافذة،
- * فلا ينهار فتح التعديل/التفاصيل أبدًا، ويبقى التمرير بالكيبورد فوريًا.
- */
-internal suspend fun safeRequestScrollFocus(requester: FocusRequester) {
-    repeat(10) {
-        try { requester.requestFocus(); return } catch (_: Exception) { }
-        if (it < 9) kotlinx.coroutines.delay(60)
-    }
-}
-
-internal fun Modifier.windowsSmoothScroll(scrollState: ScrollState, scope: CoroutineScope): Modifier = this.onPreviewKeyEvent { event ->
-    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-    when (event.key) {
-        Key.DirectionDown -> { scope.launch { scrollState.animateScrollBy(260f) }; true }
-        Key.DirectionUp -> { scope.launch { scrollState.animateScrollBy(-260f) }; true }
-        Key.PageDown -> { scope.launch { scrollState.animateScrollBy(760f) }; true }
-        Key.PageUp -> { scope.launch { scrollState.animateScrollBy(-760f) }; true }
-        Key.MoveHome -> { scope.launch { scrollState.animateScrollTo(0) }; true }
-        Key.MoveEnd -> { scope.launch { scrollState.animateScrollTo(scrollState.maxValue) }; true }
-        else -> false
-    }
-}
-
-internal fun Modifier.windowsSmoothListScroll(listState: LazyListState, scope: CoroutineScope): Modifier = this.onPreviewKeyEvent { event ->
-    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-    when (event.key) {
-        Key.DirectionDown -> { scope.launch { listState.animateScrollBy(260f) }; true }
-        Key.DirectionUp -> { scope.launch { listState.animateScrollBy(-260f) }; true }
-        Key.PageDown -> { scope.launch { listState.animateScrollBy(760f) }; true }
-        Key.PageUp -> { scope.launch { listState.animateScrollBy(-760f) }; true }
-        Key.MoveHome -> { scope.launch { listState.animateScrollToItem(0) }; true }
-        Key.MoveEnd -> { scope.launch { listState.animateScrollToItem(Int.MAX_VALUE) }; true }
-        else -> false
-    }
-}
-
 @Composable internal fun HomeScreen(session:Session,itemCount:Int,maintCount:Int,orderCount:Int,lowStockCount:Int,openOrderCount:Int,dashboardImageUrl:String?,dashboardImageCaption:String?,dashboardAnnouncementText:String?,announcements:List<AnnouncementCardData>,criticalAlerts:List<AnnouncementCardData>,announcementDisplayCount:Int,announcementAutoRotate:Boolean,announcementRotationSeconds:Int,lowRedCount:Int,lowYellowCount:Int,dark:Boolean,soundEnabled:Boolean,text:(String,String)->String,onDark:()->Unit,onSoundToggle:()->Unit,onLogout:()->Unit,onOpen:(String)->Unit,onOpenWorkOrder:(WorkOrder)->Unit,onOpenMaintenanceRecord:(MaintenanceEntry)->Unit,onLowStock:()->Unit,onBackup:()->Unit,onOpenAnnouncement:(AnnouncementCardData)->Unit={},handoverSection:@Composable ()->Unit={},rotationBadge:@Composable ()->Unit={},partLifeSection:@Composable ()->Unit={},onOpenAlert:(LocalAlertPayload)->Unit={}) {
     var entered by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { entered = true }
@@ -293,16 +235,12 @@ internal fun Modifier.windowsSmoothListScroll(listState: LazyListState, scope: C
     val alertsTick = localAlertsTick.intValue
     val alertsUnread = remember(alertsTick) { LocalAlertStore.unreadCount(alertsCtx) }
     var showAlerts by remember { mutableStateOf(false) }
-    val homeScrollState = rememberScrollState()
-    val homeScrollFocus = remember { FocusRequester() }
-    val homeScrollScope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { safeRequestScrollFocus(homeScrollFocus) }
     Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(sectionAccent("home")))
-        Box(Modifier.weight(1f).fillMaxWidth().clipToBounds(), contentAlignment=Alignment.TopCenter) {
-            Column(Modifier.windowsContentMaxWidth().fillMaxHeight().focusRequester(homeScrollFocus).focusable().windowsSmoothScroll(homeScrollState, homeScrollScope).verticalScroll(homeScrollState).navigationBarsPadding().padding(horizontal=16.dp,vertical=12.dp), horizontalAlignment=Alignment.CenterHorizontally) {
+        Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal=16.dp,vertical=12.dp), horizontalAlignment=Alignment.CenterHorizontally) {
                 RiseIn(entered, 0) {
-                    Row(Modifier.fillMaxWidth().shadow(12.dp,pillShape,ambientColor=Navy.copy(alpha=.08f),spotColor=Navy.copy(alpha=.14f)).clip(pillShape).background(if (dark) DarkSurface.copy(alpha=.96f) else Color.White.copy(alpha=.96f)).border(1.dp,Color(0xFF94A3B8).copy(alpha=.18f),pillShape).padding(horizontal=12.dp,vertical=6.dp), verticalAlignment=Alignment.CenterVertically) {
+                    Row(Modifier.widthIn(max=700.dp).fillMaxWidth().shadow(12.dp,pillShape,ambientColor=Navy.copy(alpha=.08f),spotColor=Navy.copy(alpha=.14f)).clip(pillShape).background(if (dark) DarkSurface.copy(alpha=.96f) else Color.White.copy(alpha=.96f)).border(1.dp,Color(0xFF94A3B8).copy(alpha=.18f),pillShape).padding(horizontal=12.dp,vertical=6.dp), verticalAlignment=Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) {
                             Row(Modifier.clip(pillShape).clickable { accountMenu = true }.padding(vertical=3.dp), verticalAlignment=Alignment.CenterVertically) {
                                 Box(Modifier.size(30.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Blue, BlueDeep))), contentAlignment=Alignment.Center) { Text(session.username.take(1).uppercase().ifBlank { "?" }, color=Color.White, fontWeight=FontWeight.ExtraBold, fontSize=15.sp) }
@@ -325,7 +263,7 @@ internal fun Modifier.windowsSmoothListScroll(listState: LazyListState, scope: C
                         if (session.admin) TopIconButton(SvgIcons.Users, dark, text("إدارة الحسابات","Accounts")) { onOpen("accounts") }
                     }
                 }
-                Column(Modifier.fillMaxWidth(), horizontalAlignment=Alignment.CenterHorizontally) {
+                Column(Modifier.widthIn(max=700.dp).fillMaxWidth(), horizontalAlignment=Alignment.CenterHorizontally) {
                     RiseIn(entered, 70) {
                         Column(Modifier.fillMaxWidth().padding(top=16.dp,bottom=2.dp), horizontalAlignment=Alignment.CenterHorizontally) {
                             Text(text("النظام المتكامل","Integrated system"), fontSize=26.sp, fontWeight=FontWeight.Black, color=ink, textAlign=TextAlign.Center)
@@ -460,7 +398,7 @@ internal fun announcementIsNew(item:org.json.JSONObject):Boolean{
                 Column(Modifier.align(Alignment.BottomEnd).fillMaxWidth().padding(horizontal=14.dp,vertical=11.dp),horizontalAlignment=Alignment.End,verticalArrangement=Arrangement.spacedBy(4.dp)){
                     Text(title,fontSize=18.sp,fontWeight=FontWeight.ExtraBold,color=Color.White,maxLines=1,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.End)
                     if(body.isNotBlank())Text(body,fontSize=11.sp,color=Color.White.copy(alpha=.95f),maxLines=1,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.End)
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End,verticalAlignment=Alignment.CenterVertically){
                         if(status!=null){Box(Modifier.size(7.dp).clip(CircleShape).background(if(maintenanceStatusGroup(record?.status?:order?.status.orEmpty())=="completed")Color(0xFF39D98A)else Color(0xFFFFC65C)));Text(status,fontSize=10.sp,color=Color.White,fontWeight=FontWeight.SemiBold,modifier=Modifier.padding(start=4.dp))}
                         if(date!=null){if(status!=null)Text("  |  ",fontSize=10.sp,color=Color.White.copy(alpha=.72f));Text(date,fontSize=10.sp,color=Color.White,fontWeight=FontWeight.Medium)}
                         if(record!=null&&record.person.isNotBlank())Text("  |  ${record.person}",fontSize=10.sp,color=Color.White.copy(alpha=.92f),maxLines=1,overflow=TextOverflow.Ellipsis)
@@ -508,7 +446,7 @@ internal fun announcementIsNew(item:org.json.JSONObject):Boolean{
             }
             Text(title, fontSize=17.sp, fontWeight=FontWeight.ExtraBold, color=Color.White, maxLines=1, modifier=Modifier.padding(top=6.dp))
             Text(desc, fontSize=11.sp, color=Color.White.copy(alpha=.88f), lineHeight=14.sp, maxLines=2, overflow=TextOverflow.Ellipsis)
-            Row(Modifier.fillMaxWidth().padding(top=5.dp), horizontalArrangement=Arrangement.SpaceBetween, verticalAlignment=Alignment.CenterVertically, content=stats)
+            Row(Modifier.padding(top=5.dp), horizontalArrangement=Arrangement.spacedBy(5.dp), content=stats)
         }
     }
 }
@@ -517,6 +455,7 @@ internal fun announcementIsNew(item:org.json.JSONObject):Boolean{
     val shown by animateIntAsState(count, if (LocalReduceMotion.current) snap() else tween(650, easing=RefEase), label="tile_count")
     Text("$shown $label", fontSize=10.sp, fontWeight=FontWeight.Bold, color=Color.White, maxLines=1, modifier=Modifier.clip(CircleShape).background(Color.White.copy(alpha=.22f)).padding(horizontal=8.dp,vertical=3.dp))
 }
+
 
 
 @Composable internal fun LocalCacheTimestamp(value:Long,text:(String,String)->String) {
@@ -542,6 +481,7 @@ internal fun announcementIsNew(item:org.json.JSONObject):Boolean{
         }
     }
 }
+
 
 
 internal fun announcementSaveToDownloads(ctx:Context,bytes:ByteArray,fileName:String,mime:String):String?{
@@ -728,7 +668,6 @@ internal fun announcementSummaryImage(title:String,badge:String,body:String,hero
             }catch(_:Exception){withContext(Dispatchers.Main){busy=false;Toast.makeText(ctx,text("تعذر إنشاء الصورة","Could not create image"),Toast.LENGTH_SHORT).show()}}
         }
     }
-    val dlgScrollState=rememberScrollState();val dlgScrollFocus=remember{FocusRequester()};LaunchedEffect(Unit){safeRequestScrollFocus(dlgScrollFocus)}
     Dialog(onDismissRequest=onDismiss,properties=DialogProperties(usePlatformDefaultWidth=false)){DialogNoticeHost();
         PatternColumn(Modifier.fillMaxSize()){
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart=24.dp,bottomEnd=24.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF123E7A),Color(0xFF1769AA),Color(0xFF1A8DA8)))).padding(horizontal=14.dp,vertical=11.dp),verticalAlignment=Alignment.CenterVertically){
@@ -736,7 +675,7 @@ internal fun announcementSummaryImage(title:String,badge:String,body:String,hero
                 Column(Modifier.weight(1f)){Text(subtypeLabel,fontWeight=FontWeight.ExtraBold,fontSize=18.sp,color=Color.White);Text(title,fontSize=11.sp,color=Color.White.copy(alpha=.86f),maxLines=1,overflow=TextOverflow.Ellipsis)}
                 if(announcementIsNew(item))Box(Modifier.clip(CircleShape).background(Color(0xFFFF8A3D)).padding(horizontal=10.dp,vertical=5.dp)){Text(text("جديد","NEW"),fontSize=10.sp,fontWeight=FontWeight.Bold,color=Color.White)}
             }
-            Column(Modifier.weight(1f).fillMaxWidth().focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, scope).verticalScroll(dlgScrollState).padding(horizontal=14.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=14.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha=.97f)).border(1.dp,Color(0xFF94A3B8).copy(alpha=.22f),RoundedCornerShape(20.dp)).padding(horizontal=16.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                     Text(title,fontSize=20.sp,fontWeight=FontWeight.ExtraBold,color=Color(0xFF163A63))
                     Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){

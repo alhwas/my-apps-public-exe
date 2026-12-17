@@ -22,11 +22,35 @@ import javax.swing.SwingUtilities
 object DesktopRuntime {
     const val APP_ID = "com.athir.androidplus"
 
-    /** مجلد بيانات البرنامج: %APPDATA%\AthirSystem (لكل مستخدم ويندوز، لا يحتاج صلاحيات مسؤول). */
-    val dataDir: File by lazy {
-        val base = System.getenv("APPDATA")?.let(::File) ?: File(System.getProperty("user.home"), ".athir")
-        File(base, "AthirSystem").apply { mkdirs() }
+    /** ملف البرنامج AthirSystem.exe الذي شُغّل منه (المشغّل يحمل جافا داخله، فالعملية نفسها هي الـ exe). */
+    val launcherExe: File? by lazy {
+        val cmd = runCatching { ProcessHandle.current().info().command().orElse(null) }.getOrNull()?.let(::File)
+        cmd?.takeIf { it.name.equals("AthirSystem.exe", true) && it.isFile }
+            ?: File(System.getProperty("java.home")).let { listOfNotNull(it.parentFile, it.parentFile?.parentFile) }
+                .firstNotNullOfOrNull { d -> File(d, "AthirSystem.exe").takeIf { it.isFile } }
     }
+
+    /** مجلد البرنامج (فيه AthirSystem.exe و app و runtime). */
+    val appDir: File? by lazy { launcherExe?.parentFile }
+
+    /** النسخة المحمولة: ملف «portable» بجانب AthirSystem.exe (يضعه بناء GitHub في ملف zip المحمول فقط). */
+    val portable: Boolean by lazy { appDir?.let { File(it, "portable").isFile } == true }
+
+    /**
+     * مجلد بيانات البرنامج:
+     * - المثبّت: %APPDATA%\AthirSystem (لكل مستخدم ويندوز، لا يحتاج صلاحيات مسؤول).
+     * - المحمولة: مجلد data بجانب البرنامج، فتنتقل البيانات معه في الفلاش.
+     */
+    val dataDir: File by lazy {
+        val dir = appDir?.takeIf { portable }?.let { File(it, "data") }
+            ?: File(System.getenv("APPDATA")?.let(::File) ?: File(System.getProperty("user.home"), ".athir"), "AthirSystem")
+        dir.apply { mkdirs() }
+    }
+
+    /** ملف التحديث: مثبّت .msi للنسخة المثبّتة، و .zip للمحمولة. */
+    val updateExt: String get() = if (portable) ".zip" else ".msi"
+    val updateFileName: String get() = if (portable) "inventory-portable.zip" else "inventory-setup.msi"
+    val updateLinkKey: String get() = if (portable) "windowsPortableLink" else "windowsLink"
     val filesDir: File by lazy { File(dataDir, "files").apply { mkdirs() } }
     val cacheDir: File by lazy { File(dataDir, "cache").apply { mkdirs() } }
     val prefsDir: File by lazy { File(dataDir, "shared_prefs").apply { mkdirs() } }

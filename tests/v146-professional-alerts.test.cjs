@@ -82,26 +82,19 @@ test('display modes map to notification presentation; off = no alert at all',()=
 });
 
 test('1.0.146 calendar/appointment colors reuse the Maintenance record system (no new palette)',()=>{
-  const sr=r('ShiftRotation.kt');
+  // 1.0.177: التقويم صار «جدولتي» (ScheduleUi.kt) — ألوان المواعيد كما هي، والنقاط بألوان ثابتة للموعد/المناسبة/الصيانة.
   assert.match(a,/internal fun agendaKindColor\(k: String\) = when \(k\) \{ "work" -> HeadingDetails; "course" -> HeadingEquipment; else -> SectionReports \}/);
-  assert.doesNotMatch(a,/agendaKindColor\(k: String\) = when \(k\) \{ "work" -> Color\(0xFF/);
   assert.doesNotMatch(a,/agendaKindColor\(k: String\) = when \(k\) \{[^}]*Color\(0xFF/);
-  assert.doesNotMatch(a,/text\("صيانة", "Work log"\) to Color\(0xFF/);
-  assert.doesNotMatch(a,/Icon\(SvgIcons\.Wrench, null, tint = Color\(0xFF/);
-  assert.doesNotMatch(sr,/Color\(0xFF0E9F6E\)/);assert.match(sr,/else HeadingStatus\)\)/);
-  assert.match(a,/text\("صيانة", "Work log"\) to HeadingStatus/);
-  assert.match(a,/agendaKindColor\(a\.kind\)\)\.border\(0\.5\.dp/);
+  const su=r('ScheduleUi.kt');
+  assert.match(su,/SchedApptDot\.takeIf \{ cell\.hasAppt \}, SchedEventDot\.takeIf \{ cell\.hasEvent \}/);
+  assert.match(su,/AgendaListRow\(a, i \+ 1, dark, ink, sub\)/);
 });
 test('1.0.146 calendar: selected-day highlight + per-type dots + full legend',()=>{
-  assert.match(a,/var selectedDay by remember \{ mutableStateOf<LocalDate\?>\(null\) \}/);
-  assert.match(a,/date == selectedDay\) \{ selectedDay = date; dayOpen = date \}/);
-  assert.match(a,/text\("موعد عمل", "Work appt"\) to agendaKindColor\("work"\)/);
-  assert.match(a,/text\("دورة", "Course"\) to agendaKindColor\("course"\)/);
-  assert.match(a,/text\("ملاحظة", "Note"\) to agendaKindColor\("note"\)/);
-  assert.match(a,/FlowRow\(Modifier\.fillMaxWidth\(\)\.padding\(top = 8\.dp\)/);
-  const sr=r('ShiftRotation.kt');
-  assert.match(sr,/isSelected: Boolean = false/);assert.match(sr,/if \(isToday \|\| isSelected\)/);
-  assert.match(sr,/date == selectedDay\) \{ selectedDay = date; dayOpen = date \}/);
+  const su=r('ScheduleUi.kt');
+  assert.match(su,/var selected by remember \{ mutableStateOf<LocalDate\?>\(null\) \}/);
+  assert.match(su,/onDay = \{ d -> selected = d; dayOpen = d \}/);
+  assert.match(su,/if \(cell\.date == selected && !isToday\)/);
+  for(const k of ['"وصول", "Arrival"','"نهار", "Day"','"تحويل", "Switch"','"ليل", "Night"','"بداية الإجازة", "Leave starts"','"إجازة", "Leave"','"قرب العودة", "Return near"','"موعد · مناسبة", "Appt · occasion"'])assert.ok(su.includes(k),k);
 });
 test('1.0.146 entry form uses Maintenance form sections + 14dp inputs (Maintenance dialog chrome)',()=>{
   assert.match(a,/shape = RoundedCornerShape\(22\.dp\), containerColor = dialogSurface\(\), tonalElevation = 6\.dp/);
@@ -111,7 +104,7 @@ test('1.0.146 entry form uses Maintenance form sections + 14dp inputs (Maintenan
   assert.match(a,/MaintenanceFormSection\(text\("التاريخ والوقت",[\s\S]*?HeadingDate,Icons\.Default\.CalendarMonth\)/);
   assert.match(a,/MaintenanceFormSection\(text\("الموقع",[\s\S]*?HeadingLocation,Icons\.Default\.Place\)/);
   assert.match(a,/MaintenanceFormSection\(text\("التذكير",[\s\S]*?HeadingStatus,Icons\.Default\.NotificationsActive\)/);
-  assert.match(a,/Modifier\.fillMaxWidth\(\)\.heightIn\(max=570\.dp\)\.focusRequester\(dlgScrollFocus\)\.focusable\(\)\.windowsSmoothScroll\(dlgScrollState, dlgScrollScope\)\.verticalScroll\(dlgScrollState\)/);
+  assert.match(a,/Modifier\.fillMaxWidth\(\)\.heightIn\(max=570\.dp\)\.verticalScroll/);
   const ed=a.slice(a.indexOf('fun AgendaEditorDialog('),a.indexOf('fun AgendaDaySection('));
   assert.doesNotMatch(ed,/RoundedCornerShape\(12\.dp\)/);
   assert.match(ed,/shape = RoundedCornerShape\(14\.dp\)/);

@@ -30,11 +30,12 @@ internal data class WhatsNewGroup(val arTitle: String, val enTitle: String, val 
 
 /** الجديد في التحديثات الأخيرة — الأهم فقط. */
 internal val WhatsNewLatest: List<Pair<String, String>> = listOf(
-    "قسم «قائمة الفحص» في الصيانة: اختر نوع الفحص والمجموعات والمشاركين، ولكل جزء يعمل أو معطل (بالسبب والخطورة) أو لا ينطبق، مع PDF ويُرفق مع التسليم." to "New Checklists tab in Maintenance: pick the check type, groups and crew; mark each part OK, Faulty (with reason and severity) or N/A; PDF, and attach it to a handover.",
-    "عرض الصور بشكل جديد: خلفية مزخرفة، تكبير بإصبعين أو بنقرتين، وتنزيل الصورة." to "A new photo viewer: decorated background, pinch or double-tap to zoom, and download.",
-    "ملخص الأسبوع للإدارة والمراقبين كل أحد صباحًا." to "A weekly summary for managers and observers every Sunday morning.",
-    "التحديث ينزل داخل التطبيق مع حلقة تقدم." to "Updates download inside the app with a progress ring.",
-    "دليل استخدام لكل قسم بخطوات واضحة." to "A user guide for every section with clear steps.",
+    "إصلاح التبديل بين الميلادي والهجري في التقويم، وإحصائيات الشهر صارت للشهر المعروض." to "Fixed switching between Gregorian and Hijri in the calendar; month stats now follow the shown month.",
+    "«جدول دوامي» بتصميم جديد: بطاقة يومك برسمة وعدّاد، وشريط الدورة، ومن على الدوام الآن." to "A redesigned «My schedule»: today's card with a picture and countdown, the cycle strip, and who's on duty now.",
+    "التقويم بأشرطة أسابيع ملوّنة، مع التاريخ الهجري والمناسبات، وإحصائيات الشهر." to "The calendar with coloured week ribbons, Hijri dates and occasions, and month stats.",
+    "تنبيهات دوام تختار توقيتها: قبل البداية والنهاية، حالة الغد مساءً، بداية الإجازة، قبل العودة، ووقت الذهاب للعمل." to "Shift alerts with your own timing: before start and end, tomorrow's shift each evening, leave start, before return, and time to head to work.",
+    "نوع إشعار جديد «المناسبات»: رمضان والعيدان وعرفة والعيد الوطني." to "A new «Occasions» notification type: Ramadan, the Eids, Arafah and National Day.",
+    "تقرير المخزون للطباعة والصورة بجدول مرتب: مؤشرات، ترقيم، والحالة لكل صنف." to "The inventory print and image report as a clean table: summary, numbering and status for each item.",
 )
 
 /** أبرز ما أُضيف منذ التحول الكبير — مختصر. */

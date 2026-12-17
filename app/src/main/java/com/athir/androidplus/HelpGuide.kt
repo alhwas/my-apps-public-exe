@@ -177,11 +177,14 @@ internal val HelpGuideTopics: List<HelpGuideTopic> = listOf(
         "تقويمك الشخصي: أيام النهار والليل والإجازة حسب شفتك، والأيام التي فيها أعمال صيانة، ومواعيدك وملاحظاتك مع تذكير.",
         "Your personal calendar: day, night and off days by your shift, the days that have maintenance work, and your appointments and notes with reminders.",
         listOf(
-            "افتحه من شارة النهار/الليل في أعلى الرئيسية، وتنقّل بين الشهور بالسهمين؛ اضغط اسم الشهر للعودة لليوم." to "Open it from the day/night badge at the top of Home, and move between months with the arrows; tap the month name to return to today.",
+            "افتحه من شارة النهار/الليل في أعلى الرئيسية ثم «التقويم الكامل». كل صف أسبوع شريط ملوّن لمرحلة واحدة: وصول ونهار، تحويل وليل، ثم الإجازة." to "Open it from the day/night badge at the top of Home, then «Full calendar». Each week row is one coloured ribbon for one phase: arrival and days, switch and nights, then leave.",
+            "تنقّل بين الشهور بالسهمين أو بالسحب، وبدّل بين الميلادي والهجري؛ اضغط اسم الشهر للعودة لليوم." to "Move between months with the arrows or by swiping, and switch between Gregorian and Hijri; tap the month name to return to today.",
+            "إذا اختلف التاريخ الهجري يومًا عن رؤية الهلال، استخدم «تصحيح التاريخ الهجري» تحت التقويم: − لنقص يوم و＋ لزيادته." to "If the Hijri date is a day off from the moon sighting, use «Hijri date correction» under the calendar: − for one day less, ＋ for one day more.",
+            "النقطة الخضراء موعد، والأرجوانية مناسبة، والكحلية أعمال صيانة في ذلك اليوم." to "A green dot is an appointment, purple an occasion, and navy maintenance work that day.",
             "اضغط أي يوم لعرض أعماله ومواعيده، وأيقونة البحث تجد يومًا بموعد أو عمل صيانة أو تاريخ." to "Tap any day to see its work and appointments, and the search icon finds a day by appointment, maintenance work or date.",
             "اضغط ＋ في الأعلى لإضافة موعد عمل أو دورة أو ملاحظة، واختر نوعه ليظهر بلونه." to "Tap ＋ at the top to add a work appointment, course or note, and pick its type so it shows in its colour.",
             "حدد وقت التذكير؛ بدون وقت يُحسب الموعد الساعة 8:00 صباحًا." to "Set the reminder time; without a time the appointment counts as 8:00 AM.",
-            "تذكيرات الدوام تلقائية: قبل بدايته بنصف ساعة، وقبل نهايته بربع ساعة، وعند بداية الإجازة وقبل انتهائها بيوم." to "Duty reminders are automatic: 30 minutes before it starts, 15 minutes before it ends, at the start of leave and a day before leave ends."
+            "تذكيرات الدوام والإجازة والمناسبات تلقائية، وتختار توقيتها من الإعدادات ← الإشعارات." to "Duty, leave and occasion reminders are automatic, and you choose their timing in Settings → Notifications."
         ),
         "الموقع الذي تكتبه للموعد يُفتح في الخرائط من الإشعار.",
         "The location you enter for an appointment opens in Maps from the notification.",

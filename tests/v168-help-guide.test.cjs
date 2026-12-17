@@ -16,7 +16,7 @@ test('guide button placed in the right spot for each screen',()=>{
   assert.match(iv,/CacheStampWithGuide\(localSaveMillis,"inventory",text\)/);assert.doesNotMatch(iv,/GuideInfoButton\("inventory"\)/);
   assert.match(mu,/CacheStampWithGuide\(localSaveMillis,maintenanceGuideTopic\(tab\),text\)/);
   assert.match(hg,/fun maintenanceGuideTopic\(tab: Int\): String = when \(tab\) \{ 1 -> "orders"; 2 -> "assets"; 3 -> "reports"; 4 -> "insights"; 5 -> "partlife"; 6 -> "handovers";(?: 7 -> "checklists";)? else -> "record" \}/);
-  assert.ok(ag.includes('GuideInfoButton("agenda"'));
+  assert.ok((ag+kt('ScheduleUi.kt')).includes('GuideInfoButton("agenda"'));
   for(const [t,id] of [['Appearance & language','appearance'],['Notifications & sound','alerts'],['Motion & navigation','motion'],['Administration','admin'],['Data & app','data']]) assert.ok(su.includes(`"${t}"), `)&&new RegExp(`"${t.replace(/[&]/g,'\\&')}"\\), \\w+, "${id}"\\)`).test(su),t);
   assert.match(sk,/guideTopicId/)});
 test('nicer guide icon: gradient circle with the Guide SVG',()=>{assert.match(th,/val Guide by lazy \{ icon\("guide",/);assert.match(hg,/Icon\(SvgIcons\.Guide,/);assert.match(hg,/Brush\.linearGradient\(listOf\(lerp\(topic\.accent, Color\.White, \.18f\), topic\.accent\)\)/);assert.match(hg,/DetailDialogFrame\(/);assert.doesNotMatch(hg,/AlertDialog\(/)});

@@ -245,6 +245,8 @@ internal object AgendaStore {
 internal const val FamilyAppointment = "appointment"
 internal const val FamilyWork = "work"
 internal const val FamilyLeave = "leave"
+// 1.0.177: المناسبات (رمضان، العيدين، عرفة، المولد، رأس السنة، العيد الوطني) — من «جدولتي».
+internal const val FamilyOccasion = "occasion"
 // 1.0.147: إشعارات التطبيق كله — نفس المخزن ونفس الإعدادات ونفس قائمة الجرس.
 internal const val FamilyMaintenance = "maintenance"
 internal const val FamilyInventory = "inventory"
@@ -254,11 +256,11 @@ internal const val FamilyUpdates = "updates"
 // 1.0.174: ملخص الأسبوع — للإدارة والمراقبين فقط (يرسله الخادم كل أحد صباحًا).
 internal const val FamilySummary = "summary"
 /** ترتيب العرض في الإعدادات وقائمة الجرس. */
-internal val AllAlertFamilies = listOf(FamilyMaintenance, FamilyInventory, FamilyHandover, FamilyWork, FamilyLeave, FamilyAppointment, FamilyParts, FamilyUpdates, FamilySummary)
+internal val AllAlertFamilies = listOf(FamilyMaintenance, FamilyInventory, FamilyHandover, FamilyWork, FamilyLeave, FamilyAppointment, FamilyOccasion, FamilyParts, FamilyUpdates, FamilySummary)
 /** 1.0.172: الأنواع المعروضة للحساب الحالي — المراقب لا يستلم تسليمات فلا يظهر له نوعها. */
 internal fun visibleAlertFamilies() = AllAlertFamilies.filter { f -> !(f == FamilyHandover && Access.rules.viewer) && !(f == FamilySummary && !Access.rules.viewer && !Access.rules.admin) }
 /** العائلات التي تُجدول محليًا في الهاتف (الباقي يصل من السيرفر). */
-internal val LocalScheduledFamilies = setOf(FamilyWork, FamilyLeave, FamilyAppointment, FamilyParts)
+internal val LocalScheduledFamilies = setOf(FamilyWork, FamilyLeave, FamilyAppointment, FamilyOccasion, FamilyParts)
 
 internal fun localAlertFamilyLabel(family: String, english: Boolean = appEnglish): String = when (family) {
     FamilyMaintenance -> if (english) "Maintenance" else "الصيانة"
@@ -266,6 +268,7 @@ internal fun localAlertFamilyLabel(family: String, english: Boolean = appEnglish
     FamilyHandover -> if (english) "Shift handover" else "التسليم والاستلام"
     FamilyAppointment -> if (english) "My appointments" else "مواعيدي"
     FamilyLeave -> if (english) "Leave" else "الإجازة"
+    FamilyOccasion -> if (english) "Occasions" else "المناسبات"
     FamilyParts -> if (english) "Part lifespan" else "عمر الأجزاء"
     FamilyUpdates -> if (english) "App updates" else "تحديثات التطبيق"
     FamilySummary -> if (english) "Weekly summary" else "ملخص الأسبوع"
@@ -276,11 +279,12 @@ internal fun localAlertFamilyHint(family: String, english: Boolean = appEnglish)
     FamilyInventory -> if (english) "Low stock, quantity changes, new items" else "نقص الكمية، تغيّر الكميات، الأصناف الجديدة"
     FamilyHandover -> if (english) "Incoming handover, reminder, expiry" else "تسليم وارد، تذكير، انتهاء"
     FamilyAppointment -> if (english) "Appointments, courses and notes" else "المواعيد والدورات والملاحظات"
-    FamilyLeave -> if (english) "Leave start, and the evening before it ends" else "بداية الإجازة، ومساء اليوم السابق لانتهائها"
+    FamilyLeave -> if (english) "Leave start, before your return, and time to head to work" else "بداية الإجازة، قبل العودة، ووقت الذهاب للعمل"
+    FamilyOccasion -> if (english) "Islamic occasions and Omani national days — 8:00 AM" else "المناسبات الإسلامية والعُمانية — 8:00 ص"
     FamilyParts -> if (english) "A week before end of life, and at end of life" else "قبل انتهاء العمر بأسبوع، وعند الانتهاء"
     FamilyUpdates -> if (english) "A new version is available" else "توفر إصدار جديد"
     FamilySummary -> if (english) "Every Sunday morning: maintenance, orders, shortages, part life" else "كل أحد صباحًا: الصيانة، أوامر العمل، النواقص، عمر القطع"
-    else -> if (english) "30 min before start, 15 min before end" else "قبل البداية بـ 30 دقيقة، وقبل النهاية بـ 15 دقيقة"
+    else -> if (english) "Before start and end, and tomorrow's shift each evening" else "قبل بداية الدوام ونهايته، وحالة الغد مساءً"
 }
 internal fun localAlertIconVector(family: String): ImageVector = when (family) {
     FamilyMaintenance -> SvgIcons.Wrench
@@ -288,6 +292,7 @@ internal fun localAlertIconVector(family: String): ImageVector = when (family) {
     FamilyHandover -> SvgIcons.Handover
     FamilyAppointment -> SvgIcons.Calendar
     FamilyLeave -> SvgIcons.Sun
+    FamilyOccasion -> SvgIcons.Moon
     FamilyParts -> SvgIcons.Gear
     FamilyUpdates -> SvgIcons.Refresh
     FamilySummary -> SvgIcons.Chart
@@ -299,6 +304,7 @@ internal fun localAlertColor(family: String): Color = when (family) {
     FamilyHandover -> Color(0xFF7C3AED)
     FamilyAppointment -> Color(0xFF4F46E5)
     FamilyLeave -> Color(0xFF0E9F6E)
+    FamilyOccasion -> Color(0xFFA21CAF)
     FamilyParts -> Color(0xFFEA580C)
     FamilyUpdates -> Color(0xFF0891B2)
     FamilySummary -> Color(0xFF65A30D)
@@ -371,17 +377,19 @@ internal object RotationReminders {
     const val CHANNEL_APPOINTMENT = "reminders_appointment_v2"
     const val CHANNEL_WORK = "reminders_work_v2"
     const val CHANNEL_LEAVE = "reminders_leave_v2"
+    const val CHANNEL_OCCASION = "reminders_occasion_v1"
     const val ACTION = "com.athir.androidplus.ROTATION_REMINDER"
 
     fun channelFor(family: String): String = when (family) {
         FamilyAppointment -> CHANNEL_APPOINTMENT
         FamilyLeave -> CHANNEL_LEAVE
+        FamilyOccasion -> CHANNEL_OCCASION
         else -> CHANNEL_WORK
     }
     /** صوت فقط بلا شريط عائم: قناة منفصلة بأهمية DEFAULT (الأهمية العالية في v2 للشريط العائم). */
     fun channelForMode(family: String, mode: String): String = if (mode == AlertModeSoundOnly) channelFor(family) + "_sound" else channelFor(family)
     fun iconFor(family: String): Int = when (family) {
-        FamilyAppointment -> R.drawable.ic_notif_appointment
+        FamilyAppointment, FamilyOccasion -> R.drawable.ic_notif_appointment
         FamilyLeave -> R.drawable.ic_notif_leave
         else -> R.drawable.ic_notif_work
     }
@@ -401,6 +409,8 @@ internal object RotationReminders {
             nm.createNotificationChannel(make(CHANNEL_LEAVE, tr("تنبيهات الإجازة", "Leave alerts"), tr("بداية الإجازة ونهايتها", "Leave start and end")))
             nm.createNotificationChannel(make(CHANNEL_APPOINTMENT + "_sound", tr("مواعيد — صوت فقط", "Appointments — sound only"), tr("صوت بلا شريط عائم", "Sound without banner"), NotificationManager.IMPORTANCE_DEFAULT))
             nm.createNotificationChannel(make(CHANNEL_WORK + "_sound", tr("العمل — صوت فقط", "Work — sound only"), tr("صوت بلا شريط عائم", "Sound without banner"), NotificationManager.IMPORTANCE_DEFAULT))
+            nm.createNotificationChannel(make(CHANNEL_OCCASION, tr("المناسبات", "Occasions"), tr("رمضان والعيدان والمناسبات الوطنية", "Ramadan, Eids and national days")))
+            nm.createNotificationChannel(make(CHANNEL_OCCASION + "_sound", tr("المناسبات — صوت فقط", "Occasions — sound only"), tr("صوت بلا شريط عائم", "Sound without banner"), NotificationManager.IMPORTANCE_DEFAULT))
             nm.createNotificationChannel(make(CHANNEL_LEAVE + "_sound", tr("الإجازة — صوت فقط", "Leave — sound only"), tr("صوت بلا شريط عائم", "Sound without banner"), NotificationManager.IMPORTANCE_DEFAULT))
         } catch (_: Exception) {}
     }
@@ -415,7 +425,9 @@ internal object RotationReminders {
         val p = prefs(ctx)
         val c = normalizeShiftCode(code)
         if (p.getString("code", "") != c || p.getString("anchor", "") != anchor.toString()) p.edit().putString("code", c).putString("anchor", anchor.toString()).apply()
+        SchedHijri.load(ctx)
         scheduleAll(ctx)
+        Occasions.refreshIfStale(ctx)
     }
 
     private data class Planned(val at: LocalDateTime, val key: String, val title: String, val body: String, val family: String = FamilyWork, val eventId: String = "", val location: String = "", val eventAtMillis: Long = 0L)
@@ -432,24 +444,71 @@ internal object RotationReminders {
                 listOfNotNull(agendaKindLabel(a.kind, en), rotationWhen(t, en).takeIf { a.time.isNotBlank() } ?: a.date, a.location.takeIf { it.isNotBlank() }, a.note.takeIf { it.isNotBlank() }).joinToString(" · "),
                 FamilyAppointment, a.id, a.location, t.atZone(RotationZone).toInstant().toEpochMilli())
         }
-        // الدوام
+        // الدوام والإجازة — 1.0.177: خطة «جدولتي» على دورة النظام (الخيارات من الإعدادات ← الإشعارات)
+        SchedHijri.load(ctx)
         val p = prefs(ctx)
         val code = normalizeShiftCode(p.getString("code", ""))
         val anchor = runCatching { LocalDate.parse(p.getString("anchor", "")) }.getOrNull()
+        val today = now.toLocalDate()
+        fun ms(t: LocalDateTime) = t.atZone(RotationZone).toInstant().toEpochMilli()
+        fun mins(m: Int) = if (en) (if (m >= 60) (if (m % 60 == 0) "${m / 60} h" else "${m / 60}.5 h") else "$m min") else when (m) { 60 -> "ساعة"; 90 -> "ساعة ونصف"; 120 -> "ساعتين"; else -> "$m دقيقة" }
         if (code.isNotBlank() && anchor != null) {
-            val horizon = now.plusDays(8)
-            rotationBlocksAround(code, anchor, now).filter { it.end.isAfter(now) && it.start.isBefore(horizon) }.forEach { b ->
+            val tag = if (en) "Shift $code" else "الشفت $code"
+            val horizon = today.plusDays(21)
+            schedWindowsBetween(code, anchor, today.minusDays(1), horizon).forEach { b ->
                 val label = rotationPhaseLabel(b.phase, en)
-                val s = b.start.minusMinutes(30)
-                if (s.isAfter(now)) out += Planned(s, "start:${b.start}", if (en) "Your shift starts in 30 min" else "دوامك يبدأ بعد 30 دقيقة", "$label · ${rotationWhen(b.start, en)}", FamilyWork, "shift:${b.start}", "", b.start.atZone(RotationZone).toInstant().toEpochMilli())
-                val e = b.end.minusMinutes(15)
-                if (e.isAfter(now)) out += Planned(e, "end:${b.end}", if (en) "Shift ends in 15 min — prepare the handover" else "قرب نهاية دوامك — جهّز التسليم", "$label · ${rotationTime(b.end, en)}", FamilyWork, "shift:${b.end}", "", b.end.atZone(RotationZone).toInstant().toEpochMilli())
+                val span = "${SchedFmt.time(b.start.toLocalTime(), en)} – ${SchedFmt.time(b.end.toLocalTime(), en)}"
+                if (ScheduleAlertPrefs.startOn(ctx)) {
+                    val m = ScheduleAlertPrefs.startMin(ctx); val at = b.start.minusMinutes(m.toLong())
+                    if (at.isAfter(now)) out += Planned(at, "start:${b.start}", if (en) "Your shift starts in ${mins(m)}" else "دوامك يبدأ بعد ${mins(m)}", "$label · $span · $tag", FamilyWork, "shift:${b.start}", "", ms(b.start))
+                }
+                if (ScheduleAlertPrefs.endOn(ctx)) {
+                    val m = ScheduleAlertPrefs.endMin(ctx); val at = b.end.minusMinutes(m.toLong())
+                    val lastNight = b.end.toLocalTime() == java.time.LocalTime.of(5, 30)
+                    val title = if (lastNight) (if (en) "Last night — leave starts in ${mins(m)}" else "آخر ليلة — إجازتك تبدأ بعد ${mins(m)}") else (if (en) "Shift ends in ${mins(m)} — prepare the handover" else "دوامك ينتهي بعد ${mins(m)} — جهّز التسليم")
+                    if (at.isAfter(now)) out += Planned(at, "end:${b.end}", title, "$label · $span · $tag", FamilyWork, "shift:${b.end}", "", ms(b.end))
+                }
             }
-            rotationStatus(code, anchor, now)?.let { st ->
-                if (st.leaveAt.isAfter(now)) out += Planned(st.leaveAt, "leave:${st.leaveAt}", if (en) "Your leave has started" else "بدأت إجازتك 🌴", if (en) "Back ${rotationWhen(st.nextArrival, en)}" else "العودة ${rotationWhen(st.nextArrival, en)}", FamilyLeave, "leave:${st.leaveAt}", "", st.leaveAt.atZone(RotationZone).toInstant().toEpochMilli())
-                val back = st.nextArrival.toLocalDate().minusDays(1).atTime(18, 0)
-                if (back.isAfter(now)) out += Planned(back, "back:${st.nextArrival}", if (en) "Your leave ends tomorrow" else "إجازتك تنتهي غدًا", if (en) "Camp 10:00 · on duty 2:00 PM" else "السكن 10:00 · الاستلام 2:00 ظ", FamilyLeave, "leave:${st.nextArrival}", "", st.nextArrival.atZone(RotationZone).toInstant().toEpochMilli())
+            if (ScheduleAlertPrefs.eveningOn(ctx)) {
+                var d = today; var added = 0
+                while (added < 3) {
+                    val at = d.atTime(20, 0)
+                    if (at.isAfter(now)) {
+                        val tm = d.plusDays(1); val cd = schedCycleDay(code, anchor, tm) ?: 27
+                        out += Planned(at, "eve:$tm", if (en) "Tomorrow: ${schedKindLabel(schedKindOf(cd), true)}" else "غدًا: ${schedKindLabel(schedKindOf(cd), false)}", "${SchedFmt.gregLong(tm, en)} · ${rotationDayNote(cd, en)}", FamilyWork, "eve:$tm", "", ms(tm.atStartOfDay()))
+                        added++
+                    }
+                    d = d.plusDays(1)
+                }
             }
+            var d = today
+            while (!d.isAfter(horizon)) {
+                when (schedCycleDay(code, anchor, d)) {
+                    14 -> if (ScheduleAlertPrefs.leaveStartOn(ctx)) {
+                        val at = d.atTime(5, 30); val ret = d.plusDays(14)
+                        if (at.isAfter(now)) out += Planned(at, "leave:$at", if (en) "Your leave has started — enjoy" else "بدأت إجازتك 🌴 إجازة سعيدة", if (en) "14 days · back ${SchedFmt.dayShort(ret, true)} · camp 10:00 AM" else "14 يومًا · العودة ${SchedFmt.dayShort(ret, false)} · السكن 10:00 ص", FamilyLeave, "leave:$at", "", ms(at))
+                    }
+                    0 -> {
+                        if (ScheduleAlertPrefs.leaveEndOn(ctx)) {
+                            val n = ScheduleAlertPrefs.leaveEndDays(ctx); val at = d.minusDays(n.toLong()).atTime(20, 0)
+                            val left = if (en) (if (n == 1) "in 1 day" else "in $n days") else when (n) { 1 -> "بعد يوم"; 2 -> "بعد يومين"; else -> "بعد $n أيام" }
+                            if (at.isAfter(now)) out += Planned(at, "back:$d", if (en) "Your leave ends $left" else "إجازتك تنتهي $left", if (en) "Back ${SchedFmt.dayShort(d, true)} · camp 10:00 AM · on duty 2:00 PM" else "العودة ${SchedFmt.dayShort(d, false)} · السكن 10:00 ص · الاستلام 2:00 ظ", FamilyLeave, "leave:$d", "", ms(d.atTime(10, 0)))
+                        }
+                        if (ScheduleAlertPrefs.goWorkOn(ctx)) {
+                            val h = ScheduleAlertPrefs.goWorkHours(ctx); val at = d.atTime(10, 0).minusHours(h.toLong())
+                            if (at.isAfter(now)) out += Planned(at, "go:$d", if (en) "Time to head to work" else "حان وقت الذهاب للعمل", if (en) "Camp 10:00 AM · on duty 2:00 PM · $tag" else "السكن 10:00 ص · الاستلام 2:00 ظ · $tag", FamilyLeave, "leave:$d", "", ms(d.atTime(10, 0)))
+                        }
+                    }
+                    else -> {}
+                }
+                d = d.plusDays(1)
+            }
+        }
+        // المناسبات 8:00 ص يوم المناسبة (مع دوامك ذلك اليوم)
+        Occasions.upcoming(ctx, today, 370).take(20).forEach { ev ->
+            val at = ev.date.atTime(8, 0)
+            val shift = if (code.isNotBlank() && anchor != null) schedCycleDay(code, anchor, ev.date)?.let { " · " + schedKindLabel(schedKindOf(it), en) } ?: "" else ""
+            if (at.isAfter(now)) out += Planned(at, "occ:${ev.type}:${ev.date}", ev.title(en), SchedFmt.gregLong(ev.date, en) + shift, FamilyOccasion, "occ:${ev.date}", "", ms(at))
         }
         // 1.0.143: أجزاء المضخات — قبل انتهاء العمر بأسبوع وعند الانتهاء.
         run {
@@ -464,7 +523,7 @@ internal object RotationReminders {
             }
         }
         // 1.0.147: الإيقاف من الإعدادات يمنع الجدولة نفسها (مصدر واحد: AlertDisplayStore).
-        return out.filter { AlertDisplayStore.enabled(ctx, it.family) }.sortedBy { it.at }.take(60)
+        return out.filter { AlertDisplayStore.enabled(ctx, it.family) }.sortedBy { it.at }.take(90)
     }
 
     private fun pending(ctx: Context, req: Int, title: String?, body: String?, flags: Int, family: String = FamilyWork, eventId: String = "", location: String = "", eventAtMillis: Long = 0L): PendingIntent? {
@@ -568,10 +627,6 @@ internal fun requestLocalAlert(intent: Intent?) {
             else text("حان الآن", "Happening now")
         }
     }
-    val dlgScrollState = rememberScrollState()
-    val dlgScrollFocus = remember { FocusRequester() }
-    val dlgScrollScope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { safeRequestScrollFocus(dlgScrollFocus) }
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
@@ -586,7 +641,7 @@ internal fun requestLocalAlert(intent: Intent?) {
             }
         },
         text = {
-            Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, dlgScrollScope).verticalScroll(dlgScrollState), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 if (alert.body.isNotBlank()) NotificationDetailLine(localAlertIconVector(alert.family), alert.body, accent)
                 if (countdown.isNotBlank()) NotificationDetailLine(Icons.Default.Schedule, countdown, accent)
                 if (alert.location.isNotBlank()) NotificationDetailLine(Icons.Default.Place, alert.location, accent)
@@ -608,10 +663,6 @@ internal fun requestLocalAlert(intent: Intent?) {
     alerts: List<StoredAlert>, english: Boolean, text: (String, String) -> String,
     onDismiss: () -> Unit, onSelect: (StoredAlert) -> Unit, onOpened: () -> Unit
 ) {
-    val dlgScrollState = rememberScrollState()
-    val dlgScrollFocus = remember { FocusRequester() }
-    val dlgScrollScope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { safeRequestScrollFocus(dlgScrollFocus) }
     LaunchedEffect(Unit) { onOpened() }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -621,7 +672,7 @@ internal fun requestLocalAlert(intent: Intent?) {
             if (alerts.isEmpty()) {
                 Text(text("لا تنبيهات جديدة.", "No new alerts."), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
-                Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, dlgScrollScope).verticalScroll(dlgScrollState), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     // 1.0.146: تجميع ملموم حسب النوع (المواعيد / العمل / الإجازة) داخل النافذة المنبثقة نفسها.
                     visibleAlertFamilies().forEach { fam ->
                     val group = alerts.filter { it.family == fam }
@@ -669,14 +720,10 @@ internal fun requestLocalAlert(intent: Intent?) {
     val locale = rotLocale(appEnglish)
     // 1.0.146: هيكل النافذة مثل نافذة الصيانة — أيقونة ولون نوع الموعد المختار + خيار الإغلاق.
     val kindAccent = agendaKindColor(kind)
-    val dlgScrollState = rememberScrollState()
-    val dlgScrollFocus = remember { FocusRequester() }
-    val dlgScrollScope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { safeRequestScrollFocus(dlgScrollFocus) }
     AlertDialog(onDismissRequest = onDismiss, shape = RoundedCornerShape(22.dp), containerColor = dialogSurface(), tonalElevation = 6.dp,
         title = {Row(Modifier.fillMaxWidth().padding(top=3.dp),verticalAlignment=Alignment.CenterVertically){Box(Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(kindAccent.copy(alpha=.10f)),contentAlignment=Alignment.Center){Icon(agendaKindIcon(kind),null,tint=kindAccent)};Column(Modifier.weight(1f).padding(horizontal=9.dp)){Text(if (existing == null) text("موعد أو ملاحظة جديدة", "New appointment or note") else text("تعديل", "Edit"),fontWeight=FontWeight.ExtraBold,color=kindAccent,fontSize=16.sp);Text(text("أدخل تفاصيل الموعد","Enter appointment details"),fontSize=10.sp,color=Muted)};TextButton(onClick=onDismiss,contentPadding=PaddingValues(horizontal=8.dp,vertical=4.dp)){Text("×",fontSize=22.sp,color=Muted)}}},
         text = {DialogNoticeHost();
-            Column(Modifier.fillMaxWidth().heightIn(max=570.dp).focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, dlgScrollScope).verticalScroll(dlgScrollState), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Column(Modifier.fillMaxWidth().heightIn(max=570.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 // 1.0.146: أقسام بنمط نموذج الصيانة (MaintenanceFormSection) — شريط ولون القسم وأيقونة، حقول مباشرة، خط فاصل بلون القسم.
                 MaintenanceFormSection(text("نوع الموعد","Appointment type"),text("اختر النوع ليظهر بلونه في التقويم","Pick a type; it shows in its own color in the calendar"),kindAccent,agendaKindIcon(kind)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { AgendaKinds.forEach { k -> FilterChip(kind == k, { kind = k }, label = { Text(agendaKindLabel(k), fontSize = 11.sp) }, leadingIcon = { Icon(agendaKindIcon(k), null, tint = agendaKindColor(k), modifier = Modifier.size(14.dp)) }) } }
@@ -747,104 +794,6 @@ internal fun requestLocalAlert(intent: Intent?) {
 }
 
 // ───────────────────────── واجهة: التقويم بملء الشاشة + البحث ─────────────────────────
-@OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun RotationCalendarScreen(code: String, anchor: LocalDate, codes: Map<String, String>, records: List<MaintenanceEntry>, dark: Boolean, text: (String, String) -> String, onOpenRecord: (MaintenanceEntry) -> Unit, onDismiss: () -> Unit) {
-    val ctx = LocalContext.current
-    LaunchedEffect(Unit) { AgendaStore.ensure(ctx) }
-    val agenda by AgendaStore.items
-    val today = remember { rotationNow().toLocalDate() }
-    var month by remember { mutableStateOf(java.time.YearMonth.from(today)) }
-    var dayOpen by remember { mutableStateOf<LocalDate?>(null) }
-    var selectedDay by remember { mutableStateOf<LocalDate?>(null) }
-    var search by remember { mutableStateOf(false) }
-    var addOn by remember { mutableStateOf<LocalDate?>(null) }
-    var shiftAlerts by remember { mutableStateOf(RotationReminders.shiftAlertsEnabled(ctx)) }
-    val recordDays = remember(records) { records.map { logDateKey(it.raw) }.toSet() }
-    val agendaDays = remember(agenda) { agenda.groupBy { it.date } }
-    val ink = if (dark) Color(0xFFEAF1FA) else Color(0xFF19365A)
-    val sub = if (dark) Color(0xFF94A3B8) else Muted
-    val locale = rotLocale(appEnglish)
-    val head = Brush.horizontalGradient(listOf(Color(0xFF0A2240), Color(0xFF1C4580)))
-    val dlgScrollState = rememberScrollState()
-    val dlgScrollFocus = remember { FocusRequester() }
-    val dlgScrollScope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { safeRequestScrollFocus(dlgScrollFocus) }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {DialogNoticeHost();
-        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            Row(Modifier.fillMaxWidth().background(head).statusBarsPadding().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, text("إغلاق", "Close"), tint = Color.White) }
-                Text(text("التقويم", "Calendar"), Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-                GuideInfoButton("agenda", Modifier.padding(horizontal = 4.dp), size = 28.dp)
-                IconButton(onClick = { search = true }) { Icon(SvgIcons.Search, text("بحث", "Search"), tint = Color.White) }
-                IconButton(onClick = { addOn = today }) { Icon(Icons.Default.Add, text("إضافة موعد", "Add appointment"), tint = Color.White) }
-            }
-            Box(Modifier.fillMaxWidth().weight(1f)) {
-                DiamondPatternBackground(dark = dark, modifier = Modifier.matchParentSize())
-                Column(Modifier.fillMaxSize().focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, dlgScrollScope).verticalScroll(dlgScrollState).navigationBarsPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val shape = RoundedCornerShape(18.dp)
-                    Column(Modifier.fillMaxWidth().clip(shape).background(if (dark) DarkSurface else Color.White).border(1.dp, if (dark) Color.White.copy(alpha = .08f) else Hairline, shape).padding(10.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { month = month.minusMonths(1) }) { Icon(Icons.Default.ChevronRight, text("الشهر السابق", "Previous month"), tint = ink) }
-                            Column(Modifier.weight(1f).clickable { month = java.time.YearMonth.from(today) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(month.atDay(1).format(DateTimeFormatter.ofPattern("MMMM yyyy", locale)), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = ink)
-                                if (java.time.YearMonth.from(today) != month) Text(text("اضغط للعودة لليوم", "Tap for today"), fontSize = 10.sp, color = sub)
-                            }
-                            IconButton(onClick = { month = month.plusMonths(1) }) { Icon(Icons.Default.ChevronLeft, text("الشهر التالي", "Next month"), tint = ink) }
-                        }
-                        val heads = if (appEnglish) listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat") else listOf("أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت")
-                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) { heads.forEach { Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = sub) } }
-                        val first = month.atDay(1); val lead = first.dayOfWeek.value % 7
-                        val cells = List(lead) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
-                        cells.chunked(7).forEach { w ->
-                            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                (w + List(7 - w.size) { null }).forEach { date ->
-                                    if (date == null) Spacer(Modifier.weight(1f).height(58.dp)) else {
-                                        val idx = if (code.isBlank()) 27 else rotationDayIndex(code, anchor, date) ?: 27
-                                        Box(Modifier.weight(1f)) {
-                                            RotationDayCell(date, idx, date == today, date.toString() in recordDays, ink, Modifier.fillMaxWidth().height(58.dp), date == selectedDay) { selectedDay = date; dayOpen = date }
-                                            agendaDays[date.toString()]?.let { items ->
-                                                Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                    items.take(3).forEach { a -> Box(Modifier.size(width = 10.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(agendaKindColor(a.kind)).border(0.5.dp, Color.White, RoundedCornerShape(2.dp))) }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        // دليل
-                        // 1.0.146: دليل الألوان — الدوام كما هو، والمواعيد بألوان نظام الصيانة.
-                        FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            listOf(text("نهار", "Day") to RotationDayColor, text("ليل", "Night") to RotationNightColor, text("إجازة", "Leave") to RotationLeaveColor, text("موعد عمل", "Work appt") to agendaKindColor("work"), text("دورة", "Course") to agendaKindColor("course"), text("ملاحظة", "Note") to agendaKindColor("note"), text("صيانة", "Work log") to HeadingStatus).forEach { (l, c) ->
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) { Box(Modifier.size(8.dp).clip(CircleShape).background(c)); Text(l, fontSize = 10.sp, color = sub) }
-                            }
-                        }
-                    }
-                    // مواعيد هذا الشهر
-                    val monthItems = agenda.filter { runCatching { java.time.YearMonth.from(LocalDate.parse(it.date)) == month }.getOrDefault(false) }.sortedWith(compareBy({ it.date }, { it.time.ifBlank { "99" } }))
-                    Column(Modifier.fillMaxWidth().clip(shape).background(if (dark) DarkSurface else Color.White).border(1.dp, if (dark) Color.White.copy(alpha = .08f) else Hairline, shape).padding(12.dp)) {
-                        Text(text("مواعيد وملاحظات الشهر (${monthItems.size})", "This month's appointments & notes (${monthItems.size})"), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = ink)
-                        if (monthItems.isEmpty()) Text(text("لا يوجد. اضغط ＋ في الأعلى أو على أي يوم لإضافة موعد.", "None. Tap ＋ above or any day to add one."), Modifier.padding(top = 6.dp), fontSize = 11.sp, color = sub)
-                        monthItems.forEachIndexed { i, a -> AgendaListRow(a, i + 1, dark, ink, sub) { dayOpen = LocalDate.parse(a.date) } }
-                    }
-                    // تنبيهات الدوام
-                    Row(Modifier.fillMaxWidth().clip(shape).background(if (dark) DarkSurface else Color.White).border(1.dp, if (dark) Color.White.copy(alpha = .08f) else Hairline, shape).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.NotificationsActive, null, tint = RotationNightColor, modifier = Modifier.size(20.dp))
-                        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                            Text(text("تنبيهات الدوام", "Shift reminders"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = ink)
-                            Text(text("قبل بداية الدوام 30د · قبل نهايته 15د · بداية الإجازة · قبل انتهائها بيوم", "30m before start · 15m before end · leave start · day before return"), fontSize = 10.sp, color = sub)
-                        }
-                        Switch(shiftAlerts, { shiftAlerts = it; RotationReminders.setShiftAlerts(ctx, it) })
-                    }
-                }
-            }
-        }
-    }
-    dayOpen?.let { d -> RotationDayDialog(d, code, anchor, codes, records, dark, text, { e -> dayOpen = null; onDismiss(); onOpenRecord(e) }) { dayOpen = null } }
-    addOn?.let { d -> AgendaEditorDialog(d, null, text) { addOn = null } }
-    if (search) AgendaSearchDialog(records, dark, text, { d -> search = false; month = java.time.YearMonth.from(d); dayOpen = d }) { search = false }
-}
-
 @Composable internal fun AgendaListRow(a: AgendaItem, number: Int, dark: Boolean, ink: Color, sub: Color, onClick: () -> Unit) {
     // 1.0.146: صف مرقّم بلون النوع مثل نافذة تفاصيل الصيانة (FlatNumberedRow).
     val c = agendaKindColor(a.kind)
@@ -870,9 +819,6 @@ internal fun requestLocalAlert(intent: Intent?) {
             if (p.size == 3) LocalDate.of(if (p[2] < 100) 2000 + p[2] else p[2], p[1], p[0]) else null
         }.getOrNull()
     }
-    val dlgScrollState = rememberScrollState()
-    val dlgScrollFocus = remember { FocusRequester() }
-    val dlgScrollScope = rememberCoroutineScope()
     val agendaHits = remember(query, agenda) { if (query.length < 2) emptyList() else agenda.filter { it.title.contains(query, true) || it.note.contains(query, true) || it.date.contains(query) }.sortedByDescending { it.date }.take(40) }
     val recordHits = remember(query, records) { if (query.length < 2) emptyList() else records.filter { maintenanceSearchText(it).contains(query, true) }.take(40) }
     AlertDialog(onDismissRequest = onDismiss,
@@ -881,7 +827,7 @@ internal fun requestLocalAlert(intent: Intent?) {
             Column(Modifier.heightIn(max = 460.dp)) {
                 OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp), leadingIcon = { Icon(SvgIcons.Search, null) },
                     placeholder = { Text(text("موعد، ملاحظة، عمل صيانة، أو تاريخ 15/12/2026", "Appointment, note, work, or a date 15/12/2026"), fontSize = 12.sp) })
-                Column(Modifier.fillMaxWidth().heightIn(max = 380.dp).focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, dlgScrollScope).verticalScroll(dlgScrollState).padding(top = 6.dp)) {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 6.dp)) {
                     asDate?.let { d -> Row(Modifier.fillMaxWidth().clickable { onPick(d) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.CalendarMonth, null, tint = RotationNightColor, modifier = Modifier.size(18.dp))
                         Text(text("الانتقال إلى ", "Go to ") + d.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", rotLocale(appEnglish))), Modifier.padding(horizontal = 8.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = ink)

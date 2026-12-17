@@ -2,9 +2,6 @@ package com.athir.androidplus
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -52,14 +49,9 @@ internal val OrderProblemChips = listOf(
 ) {
     // 1.0.166: إطار واحد لكل نوافذ التفاصيل في الصيانة — رأس متدرّج بزخرفة DetailHeaderDecor،
     // وجسم على خلفية المعيّنات بورقة مسطحة واحدة (نفس شكل تفاصيل السجل).
-    // 1.0.176/W: حدّ لارتفاع النافذة (760.dp) ومحتوى قابل للتمرير بتركيز كيبورد فوري.
-    val dlgScrollState = rememberScrollState()
-    val dlgScrollFocus = remember { FocusRequester() }
-    val dlgScrollScope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { safeRequestScrollFocus(dlgScrollFocus) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.padding(horizontal = 14.dp, vertical = 24.dp).widthIn(max = 560.dp).fillMaxWidth().heightIn(max = 760.dp), shape = RoundedCornerShape(24.dp), color = dialogSurface(), shadowElevation = 12.dp) {
-            Column(Modifier.fillMaxWidth().heightIn(max = 760.dp)) {
+        Surface(Modifier.padding(horizontal = 14.dp, vertical = 24.dp).widthIn(max = 560.dp).fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = dialogSurface(), shadowElevation = 12.dp) {
+            Column {
                 Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(accent, Color.White, .14f), accent, androidx.compose.ui.graphics.lerp(accent, Color.Black, .22f))))) {
                     DetailHeaderDecor(Modifier.matchParentSize())
                     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -75,9 +67,9 @@ internal val OrderProblemChips = listOf(
                     }
                 }
                 DialogNoticeHost();
-                Box(Modifier.fillMaxWidth().weight(1f)) {
+                Box(Modifier.fillMaxWidth().weight(1f, fill = false)) {
                     DiamondPatternBackground(dark = isDarkUi(), modifier = Modifier.matchParentSize())
-                    Column(Modifier.fillMaxWidth().fillMaxHeight().focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, dlgScrollScope).verticalScroll(dlgScrollState).padding(10.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = .97f)).padding(horizontal = 13.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+                    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(10.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = .97f)).padding(horizontal = 13.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
                 }
                 HorizontalDivider(color = accent.copy(alpha = .12f))
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), content = footer)

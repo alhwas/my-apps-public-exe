@@ -52,11 +52,12 @@ val removedFunctions = mapOf(
 
 // ── استبدالات نصية صغيرة (الملف، النص القديم، الجديد). إن لم يوجد النص يظهر تحذير في السجل ──
 val replacements = listOf(
-    Triple("AppUpdates.kt", "json.optString(\"downloadLink\")", "json.optString(\"windowsLink\").ifBlank { json.optString(\"downloadLink\") }"),
-    Triple("AppUpdates.kt", ".endsWith(\".apk\", true)", ".endsWith(\".msi\", true)"),
-    Triple("UpdateDownload.kt", ".endsWith(\".apk\", true)", ".endsWith(\".msi\", true)"),
-    Triple("UpdateDownload.kt", "\"inventory.apk\"", "\"inventory-setup.msi\""),
-    Triple("UpdateDownload.kt", "\"application/vnd.android.package-archive\"", "\"application/x-msi\""),
+    // المثبّت يقرأ windowsLink (.msi)، والمحمولة تقرأ windowsPortableLink (.zip).
+    Triple("AppUpdates.kt", "json.optString(\"downloadLink\")", "json.optString(com.athir.desktop.DesktopRuntime.updateLinkKey).ifBlank { json.optString(\"downloadLink\") }"),
+    Triple("AppUpdates.kt", ".endsWith(\".apk\", true)", ".endsWith(com.athir.desktop.DesktopRuntime.updateExt, true)"),
+    Triple("UpdateDownload.kt", ".endsWith(\".apk\", true)", ".endsWith(com.athir.desktop.DesktopRuntime.updateExt, true)"),
+    Triple("UpdateDownload.kt", "internal const val UPDATE_FIXED_NAME = \"inventory.apk\"", "internal val UPDATE_FIXED_NAME: String get() = com.athir.desktop.DesktopRuntime.updateFileName"),
+    Triple("UpdateDownload.kt", "\"application/vnd.android.package-archive\"", "\"application/octet-stream\""),
     Triple("UpdateDownload.kt", "\"اضغط «تثبيت» في نافذة أندرويد — بياناتك تبقى كما هي.\"", "\"يُثبَّت التحديث الآن ويُعاد فتح البرنامج — بياناتك تبقى كما هي.\""),
     Triple("UpdateDownload.kt", "\"Tap Install in Android's window — your data stays.\"", "\"Installing the update; the app reopens — your data stays.\""),
 )
@@ -134,8 +135,10 @@ val syncSharedResources by tasks.registering {
     doLast {
         val out = sharedResDir.get().asFile
         out.deleteRecursively(); out.mkdirs()
-        res.resolve("drawable").listFiles()?.filter { it.extension in setOf("png", "jpg", "jpeg") }?.forEach {
-            it.copyTo(out.resolve("drawable/${it.name}"), overwrite = true)
+        listOf("drawable", "drawable-nodpi").forEach { dir ->
+            res.resolve(dir).listFiles()?.filter { it.extension in setOf("png", "jpg", "jpeg", "webp") }?.forEach {
+                it.copyTo(out.resolve("drawable/${it.name}"), overwrite = true)
+            }
         }
         val index = StringBuilder()
         if (assets.exists()) assets.walkTopDown().filter { it.isFile }.forEach {

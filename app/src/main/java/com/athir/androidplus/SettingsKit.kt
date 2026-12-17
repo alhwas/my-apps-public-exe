@@ -3,9 +3,6 @@ package com.athir.androidplus
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -69,10 +66,6 @@ import androidx.compose.ui.window.DialogProperties
 }
 
 @Composable internal fun SettingsPopup(icon: ImageVector, accent: Color, title: String, subtitle: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    val dlgScrollState = rememberScrollState()
-    val dlgScrollFocus = remember { FocusRequester() }
-    val dlgScrollScope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { safeRequestScrollFocus(dlgScrollFocus) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.padding(horizontal = 20.dp).widthIn(max = 520.dp).fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = dialogSurface(), shadowElevation = 12.dp) {
             Column {
@@ -92,7 +85,7 @@ import androidx.compose.ui.window.DialogProperties
                     }
                 }
                 DialogNoticeHost();
-                Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).focusRequester(dlgScrollFocus).focusable().windowsSmoothScroll(dlgScrollState, dlgScrollScope).verticalScroll(dlgScrollState).padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+                Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp), horizontalArrangement = Arrangement.End) {
                     Button(onClick = onDismiss, shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = accent)) { Text(tr("تم", "Done"), fontWeight = FontWeight.Bold) }
                 }
@@ -179,6 +172,8 @@ internal fun sendTestAlert(ctx: Context, family: String) {
             mode = it; AlertDisplayStore.setMode(ctx, family, it); onChanged()
         }
         SettingsNote(if (on) alertDisplayModeHint(mode) else text("موقوف: لا إشعار ولا جرس لهذا النوع.", "Off: no notification and no bell for this type."), accent)
+        // 1.0.177: خيارات تنبيهات «جدولتي» داخل نوعها — الدوام والإجازة والمناسبات.
+        ScheduleFamilyOptions(family, accent, on, text)
         OutlinedButton(onClick = { sendTestAlert(ctx, family) }, enabled = on, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, accent.copy(alpha = if (on) .5f else .2f))) {
             Icon(SvgIcons.Send, null, tint = accent, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
@@ -194,4 +189,39 @@ internal fun sendTestAlert(ctx: Context, family: String) {
         visualTransformation = if (show) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
         trailingIcon = { IconButton(onClick = { show = !show }) { Icon(if (show) SvgIcons.EyeOff else SvgIcons.Eye, if (show) text("إخفاء كلمة المرور", "Hide password") else text("إظهار كلمة المرور", "Show password")) } })
+}
+
+
+/** 1.0.177: خيارات التوقيت لكل نوع من تنبيهات الدوام — تُحفظ وتُعاد الجدولة فورًا. */
+@Composable internal fun ScheduleFamilyOptions(family: String, accent: Color, enabled: Boolean, text: (String, String) -> String) {
+    val ctx = LocalContext.current
+    var rev by remember { mutableIntStateOf(0) }
+    fun minsLabel(m: Int) = when (m) { 60 -> text("ساعة", "1 h"); 90 -> text("ساعة ونص", "1.5 h"); else -> text("$m د", "$m m") }
+    @Composable fun toggle(key: String, title: String, sub: String, on: Boolean) = SettingsSwitchLine(title, sub, on, accent, enabled) { ScheduleAlertPrefs.set(ctx, key, it); rev++ }
+    @Composable fun choice(key: String, options: List<Int>, value: Int, label: (Int) -> String, on: Boolean) = SettingsSegmented(options.map { it.toString() to label(it) }, value.toString(), accent, enabled && on) { v -> v.toIntOrNull()?.let { ScheduleAlertPrefs.set(ctx, key, it); rev++ } }
+    key(rev) {
+        when (family) {
+            FamilyWork -> {
+                Text(text("التوقيت", "Timing"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val so = ScheduleAlertPrefs.startOn(ctx); toggle("start", text("قبل بداية الدوام", "Before shift starts"), text("تذكير قبل أن يبدأ دوامك", "A reminder before your shift"), so)
+                choice("startMin", ScheduleAlertPrefs.START_OPTIONS, ScheduleAlertPrefs.startMin(ctx), ::minsLabel, so)
+                val eo = ScheduleAlertPrefs.endOn(ctx); toggle("end", text("قبل نهاية الدوام", "Before shift ends"), text("لتجهيز التسليم، وآخر ليلة قبل الإجازة", "To prepare the handover, and the last night"), eo)
+                choice("endMin", ScheduleAlertPrefs.END_OPTIONS, ScheduleAlertPrefs.endMin(ctx), ::minsLabel, eo)
+                toggle("evening", text("حالة الغد", "Tomorrow's shift"), text("كل مساء 8:00 م: دوامك غدًا ووقته", "Every evening at 8 PM: tomorrow's shift"), ScheduleAlertPrefs.eveningOn(ctx))
+            }
+            FamilyLeave -> {
+                Text(text("التوقيت", "Timing"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                toggle("leaveStart", text("بداية الإجازة", "Leave starts"), text("5:30 ص بعد آخر ليلة", "5:30 AM after the last night"), ScheduleAlertPrefs.leaveStartOn(ctx))
+                val lo = ScheduleAlertPrefs.leaveEndOn(ctx); toggle("leaveEnd", text("قرب انتهاء الإجازة", "Leave ending"), text("مساءً قبل يوم العودة", "In the evening before your return"), lo)
+                choice("leaveEndDays", ScheduleAlertPrefs.LEAVE_END_OPTIONS, ScheduleAlertPrefs.leaveEndDays(ctx), { n -> text(if (n == 1) "قبل يوم" else if (n == 2) "قبل يومين" else "قبل $n أيام", if (n == 1) "1 day" else "$n days") }, lo)
+                val go = ScheduleAlertPrefs.goWorkOn(ctx); toggle("goWork", text("الذهاب للعمل يوم العودة", "Head to work on return day"), text("قبل الوصول للسكن 10:00 ص", "Before reaching camp at 10:00 AM"), go)
+                choice("goWorkHours", ScheduleAlertPrefs.GO_WORK_OPTIONS, ScheduleAlertPrefs.goWorkHours(ctx), { h -> text(if (h == 1) "ساعة" else if (h == 2) "ساعتين" else "$h س", "$h h") }, go)
+            }
+            FamilyOccasion -> {
+                val at = Occasions.lastFetch(ctx)
+                SettingsNote(if (at <= 0L) text("المصدر الحي (Aladhan): بانتظار أول تحديث — تعمل المناسبات المدمجة حتى ذلك.", "Live source (Aladhan): waiting for the first update — built-in dates apply until then.")
+                    else text("آخر تحديث من المصدر الحي: ", "Last live update: ") + SchedFmt.greg(java.time.Instant.ofEpochMilli(at).atZone(RotationZone).toLocalDate()), accent)
+            }
+        }
+    }
 }

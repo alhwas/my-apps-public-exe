@@ -25,8 +25,8 @@ android {
         applicationId = "com.athir.androidplus"
         minSdk = 26
         targetSdk = 35
-        versionCode = 176
-        versionName = "1.0.176"
+        versionCode = 178
+        versionName = "1.0.178"
     }
     signingConfigs {
         create("athir") {

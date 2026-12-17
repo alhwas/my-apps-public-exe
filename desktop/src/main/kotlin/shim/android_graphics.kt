@@ -374,7 +374,8 @@ open class Canvas() {
 
     private inline fun paintWith(paint: Paint?, block: (Graphics2D) -> Unit) {
         val gg = gr()
-        gg.color = Color.awt(paint?.color ?: Color.BLACK)
+        val lg = paint?.shader as? LinearGradient
+        if (lg != null) gg.paint = lg.awt() else gg.color = Color.awt(paint?.color ?: Color.BLACK)
         if (paint != null) gg.stroke = paint.awtStroke()
         block(gg)
     }
@@ -439,4 +440,11 @@ open class Canvas() {
     fun clipRect(r: Rect): Boolean = clipRect(RectF(r))
     fun clipPath(path: Path): Boolean { gr().clip(path.p); return true }
     internal fun dispose() { g?.dispose(); g = null }
+}
+
+
+/** تدرّج خطي من لونين (يكفي تقارير التطبيق). */
+open class Shader { enum class TileMode { CLAMP, REPEAT, MIRROR } }
+class LinearGradient(val x0: Float, val y0: Float, val x1: Float, val y1: Float, val color0: Int, val color1: Int, val tile: Shader.TileMode) : Shader() {
+    fun awt(): java.awt.Paint = java.awt.GradientPaint(x0, y0, Color.awt(color0), x1, y1, Color.awt(color1), tile != Shader.TileMode.CLAMP)
 }

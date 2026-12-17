@@ -1,9 +1,15 @@
 name: بناء نسخة ويندوز
 
-# يدوي: Actions ← «بناء نسخة ويندوز» ← Run workflow.
-# الناتج: مثبّت .msi (لا يحتاج صلاحيات مسؤول) + نسخة محمولة .zip تعمل بدون تثبيت.
+# تلقائي مع كل رفع على main (مثل بناء APK)، ويدوي أيضًا من Actions ← «بناء نسخة ويندوز» ← Run workflow.
+# الناتج: مثبّت .msi (لا يحتاج صلاحيات مسؤول) + نسخة محمولة .zip تعمل بدون تثبيت،
+# باسم فيه رقم الإصدار، ويُنشران تلقائيًا في Releases بوسم win-vرقم_الإصدار.
 on:
+  push:
+    branches: [ main ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   windows:
@@ -50,15 +56,40 @@ jobs:
           ./gradlew -p desktop --no-daemon --stacktrace packageMsi createDistributable
 
       - name: تجهيز الملفات
+        id: pack
         run: |
+          v=$(sed -n 's/.*versionName *= *"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -1)
+          echo "v=$v" >> "$GITHUB_OUTPUT"
           mkdir -p out
-          cp desktop/build/compose/binaries/main/msi/*.msi out/inventory-setup.msi
+          cp desktop/build/compose/binaries/main/msi/*.msi "out/AthirSystem-setup-$v.msi"
           cd desktop/build/compose/binaries/main/app
-          7z a -tzip ../../../../../../out/AthirSystem-portable.zip AthirSystem >/dev/null
+          # علامة النسخة المحمولة: بياناتها في مجلد data بجانبها، وتحديثها بملف zip.
+          echo "portable" > AthirSystem/portable
+          7z a -tzip "../../../../../../out/AthirSystem-portable-$v.zip" AthirSystem >/dev/null
           ls -la ../../../../../../out
 
       - uses: actions/upload-artifact@v4
         with:
-          name: AthirSystem-windows
+          name: AthirSystem-windows-${{ steps.pack.outputs.v }}
           path: out/*
           if-no-files-found: error
+
+      - name: النشر في Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ steps.pack.outputs.v }}"; tag="win-v$v"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" out/* --clobber
+          else
+            gh release create "$tag" out/* --title "النظام المتكامل للكمبيوتر $v" \
+              --notes "المثبّت: AthirSystem-setup-$v.msi — المحمولة (بدون تثبيت): AthirSystem-portable-$v.zip"
+          fi
+          base="https://github.com/${{ github.repository }}/releases/download/$tag"
+          {
+            echo "### روابط version.json"
+            echo '```json'
+            echo "\"windowsLink\": \"$base/AthirSystem-setup-$v.msi\","
+            echo "\"windowsPortableLink\": \"$base/AthirSystem-portable-$v.zip\","
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

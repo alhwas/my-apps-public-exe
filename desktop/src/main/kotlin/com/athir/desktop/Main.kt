@@ -23,12 +23,8 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
@@ -91,25 +87,15 @@ fun main() {
     }
     application {
         val state = rememberWindowState(placement = WindowPlacement.Maximized, size = DpSize(1280.dp, 860.dp), position = WindowPosition(Alignment.Center))
-        // ملء شاشة كامل بدون شريط ويندوز بمفتاح F11 (وضع عرض)
-        var fullscreen by remember { mutableStateOf(false) }
         Window(
             onCloseRequest = { DesktopRuntime.exitApp() },
             state = state,
             title = "النظام المتكامل – مخزن وصيانة",
             icon = androidx.compose.ui.res.painterResource(R.drawable.app_logo),
             onKeyEvent = { e ->
-                when {
-                    e.type == KeyEventType.KeyDown && e.key == Key.F11 -> { fullscreen = !fullscreen; true }
-                    e.type == KeyEventType.KeyDown && e.key == Key.Escape -> { if (fullscreen) { fullscreen = false; true } else DesktopRuntime.dispatchBack() }
-                    else -> false
-                }
+                if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) DesktopRuntime.dispatchBack() else false
             }
         ) {
-            LaunchedEffect(fullscreen) {
-                val dev = GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice
-                SwingUtilities.invokeLater { dev.fullScreenWindow = if (fullscreen) window else null }
-            }
             remember {
                 DesktopRuntime.frame = window
                 window.minimumSize = java.awt.Dimension(420, 560)

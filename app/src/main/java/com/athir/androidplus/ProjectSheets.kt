@@ -1,7 +1,4 @@
 package com.athir.androidplus
-import androidx.compose.foundation.focusable
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.FocusRequester
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
@@ -71,7 +68,7 @@ import androidx.compose.ui.window.DialogProperties
                         DialogNoticeHost();
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             DiamondPatternBackground(dark = isDarkUi(), modifier = Modifier.matchParentSize())
-                            val sheetScrollState=rememberScrollState();val sheetScrollFocus=remember{FocusRequester()};val sheetScrollScope=rememberCoroutineScope();LaunchedEffect(Unit){safeRequestScrollFocus(sheetScrollFocus)};Column(Modifier.fillMaxSize().focusRequester(sheetScrollFocus).focusable().windowsSmoothScroll(sheetScrollState,sheetScrollScope).verticalScroll(sheetScrollState).padding(horizontal = 10.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(7.dp), content = content)
+                            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(7.dp), content = content)
                         }
                         if (footer != null) {
                             HorizontalDivider(color = accent.copy(alpha = .12f))

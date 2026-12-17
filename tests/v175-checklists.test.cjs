@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const root=path.join(__dirname,'..'),d=path.join(root,'app/src/main/java/com/athir/androidplus');const kt=f=>fs.readFileSync(path.join(d,f),'utf8');
 const w=fs.readFileSync(path.join(root,'deployment/inventory-worker-v1.0.115-crew-roles.js'),'utf8');
-test('version 1.0.176',()=>{const g=fs.readFileSync(path.join(root,'app/build.gradle.kts'),'utf8');assert.match(g,/versionCode = 176/);assert.match(g,/versionName = "1\.0\.176"/)});
+test('version 1.0.176+',()=>{const g=fs.readFileSync(path.join(root,'app/build.gradle.kts'),'utf8');assert.match(g,/versionCode = 17[6-9]/);assert.match(g,/versionName = "1\.0\.17[6-9]"/)});
 test('groups (mast & crown / BOP & Koomey / mud pumps): each location with its own parts; a part in ONE group only',()=>{
   const c=kt('Checklist.kt'),t=kt('ChecklistTemplates.kt');
   for(const x of ['الكراون بلوك','إنارات الكراون','كاميرات الكراون','سكندريات الكراون','كفرات الكراون','الترافلنق بلوك','بنزات الترافلنق','الهوك','إليفيتر BX','البيلات والإليفيتر','هيكل الماست','الشيفات المعلقة','الوينشات (الإير وينش)','البي أو بي','الكومي','مضخة الطين $n']) assert.ok(c.includes(`"${x}"`),x);
