@@ -1,6 +1,6 @@
 const test=require('node:test');const assert=require('node:assert');const fs=require('fs');const path=require('path');
 const d=path.join(__dirname,'..','app/src/main/java/com/athir/androidplus');const r=f=>fs.readFileSync(path.join(d,f),'utf8');
-test('version stays 1.0.176',()=>{const g=fs.readFileSync(path.join(__dirname,'..','app/build.gradle.kts'),'utf8');assert.match(g,/versionCode = 178/);assert.match(g,/versionName = "1.0.178"/);});
+test('version stays 1.0.178',()=>{const g=fs.readFileSync(path.join(__dirname,'..','app/build.gradle.kts'),'utf8');assert.match(g,/versionCode = 178/);assert.match(g,/versionName = "1.0.178"/);});
 test('safeRequestScrollFocus guards dialog focus (no FocusRequester crash)',()=>{
   const h=r('HomeUi.kt');
   assert.match(h,/internal suspend fun safeRequestScrollFocus\(requester: FocusRequester\)/);
@@ -11,7 +11,7 @@ test('safeRequestScrollFocus guards dialog focus (no FocusRequester crash)',()=>
   assert.match(fn,/repeat\(10\)/);
   // every scroll focus request goes through the safe helper; no raw dialog requestFocus left
   const rawVars=['dlgScrollFocus','empScrollFocus','simScrollFocus','partsListFocus','helperListFocus','moveListFocus','errListFocus','homeScrollFocus','settingsScrollFocus','maintenanceScrollFocus','partLifeScrollFocus','workScrollFocus','windowsListFocusRequester','searchFocusRequester'];
-  for(const f of ['HomeUi.kt','MaintenanceUi.kt','WorkOrdersUi.kt','InventoryUi.kt','SettingsUi.kt','SettingsKit.kt','AgendaUi.kt','HandoverUi.kt','ShiftRotation.kt','Notifications.kt']){
+  for(const f of ['HomeUi.kt','MaintenanceUi.kt','WorkOrdersUi.kt','InventoryUi.kt','SettingsUi.kt','SettingsKit.kt','AgendaUi.kt','HandoverUi.kt','ScheduleUi.kt','Notifications.kt']){
     const s=r(f);
     for(const v of rawVars){assert.doesNotMatch(s,new RegExp(v+'\\.requestFocus\\(\\)'),f+' raw '+v);}
     const n=(s.match(/safeRequestScrollFocus\(/g)||[]).length;
@@ -27,7 +27,7 @@ test('every remembered scroll FocusRequester has a matching Modifier.focusReques
     'SettingsUi.kt':['dlgScrollFocus','settingsScrollFocus','errListFocus'],
     'AgendaUi.kt':['dlgScrollFocus'],
     'HandoverUi.kt':['dlgScrollFocus'],
-    'ShiftRotation.kt':['dlgScrollFocus'],
+    'ScheduleUi.kt':['dlgScrollFocus'],
     'Notifications.kt':['dlgScrollFocus'],
     'SettingsKit.kt':['dlgScrollFocus'],
   };

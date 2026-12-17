@@ -1,7 +1,7 @@
-// 1.0.176 clinical: every section has visible back + keyboard-focusable smooth scrolling.
+// 1.0.178 clinical: every section has visible back + keyboard-focusable smooth scrolling.
 const test=require('node:test');const assert=require('node:assert');const fs=require('fs');const path=require('path');
 const d=path.join(__dirname,'..','app/src/main/java/com/athir/androidplus');const r=f=>fs.readFileSync(path.join(d,f),'utf8');
-test('version stays 1.0.176 (clinical audit)',()=>{const g=fs.readFileSync(path.join(__dirname,'..','app/build.gradle.kts'),'utf8');assert.match(g,/versionCode = 178/);assert.match(g,/versionName = "1.0.178"/);});
+test('version stays 1.0.178 (clinical audit)',()=>{const g=fs.readFileSync(path.join(__dirname,'..','app/build.gradle.kts'),'utf8');assert.match(g,/versionCode = 178/);assert.match(g,/versionName = "1.0.178"/);});
 test('main lists use smooth animateScrollBy scrolling (no jumpy scrollBy)',()=>{
   for(const [f,pat] of [['HomeUi.kt','windowsSmoothScroll(homeScrollState, homeScrollScope)'],['InventoryUi.kt','windowsSmoothListScroll(listState, windowsScrollScope)'],['MaintenanceUi.kt','windowsSmoothListScroll(listState, listScope)'],['MaintenanceUi.kt','windowsSmoothListScroll(partLifeScrollState, listScope)'],['MaintenanceUi.kt','windowsSmoothListScroll(workScrollState, workScrollScope)']]){
     const s=r(f);assert.ok(s.includes(pat),f+' missing '+pat);assert.doesNotMatch(s,/windowsKeyScroll \{ delta/);}
